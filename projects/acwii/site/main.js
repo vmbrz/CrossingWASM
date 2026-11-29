@@ -500,7 +500,7 @@
       const pair = bindings[CONTROL_ACTIONS[i].id];
       if (codeHeld(pair[0], pad) || codeHeld(pair[1], pad)) mask |= 1 << i;
     }
-    return mask;
+    return mask | touchMask;
   }
 
   function inputStick(axis) {
@@ -509,6 +509,7 @@
     let x = on('stickRight') - on('stickLeft');
     let y = on('stickUp') - on('stickDown');
     if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
+    if (Math.hypot(touchStick.x, touchStick.y) > Math.hypot(x, y)) { x = touchStick.x; y = touchStick.y; }
     const pad = !anyPanelOpen() && el.error.hidden ? firstPad() : null;
     if (pad && pad.axes.length >= 2) {
       const px = pad.axes[0], py = -pad.axes[1];
@@ -528,7 +529,7 @@
   const SETTING_DEFAULTS = {
     resolutionScale: 0, frameInterpolation: 0, showFps: false, volume: 100, muted: false,
     smoothCopies: false, skipUnreadyPipelines: true, mixWorker: true,
-    keyboardMouse: true, gamepad: -1, vibration: true, muteKey: 'Backslash',
+    keyboardMouse: true, gamepad: -1, vibration: true, muteKey: 'Backslash', touchControls: 'auto',
   };
   const settings = Object.assign({}, SETTING_DEFAULTS, loadJson(SETTINGS_KEY) || {});
   let settingsVersion = 1;
@@ -566,6 +567,7 @@
     $('volume-value').textContent = settings.volume + '%';
     $('btn-mute-key').textContent = bindingLabel(settings.muteKey);
     $('btn-mute-key').classList.toggle('empty', !settings.muteKey);
+    $('set-touch').value = settings.touchControls;
     $('gpu-name').textContent = gpuInfoText && !/^not queried|^unavailable/.test(gpuInfoText) ? ' (' + gpuInfoText + ')' : '';
     renderGamepads();
   }
@@ -578,6 +580,11 @@
       saveSettings();
     });
   }
+  $('set-touch').addEventListener('change', function () {
+    settings.touchControls = this.value;
+    saveSettings();
+    updateTouchPad();
+  });
   $('set-gamepad').addEventListener('change', function () {
     settings.gamepad = Number(this.value);
     saveSettings();
@@ -611,6 +618,75 @@
     rumbling = true;
     pad.vibrationActuator.playEffect('dual-rumble', { duration: 5000, strongMagnitude: 0.6, weakMagnitude: 0.4 }).catch(() => {});
   }
+
+  // On-screen controls (phones and tablets). Each button holds its Wii Remote / Nunchuk action
+  // while a finger is on it; the stick gives the Nunchuk stick. Touching the game itself aims the
+  // pointer (SDL turns touches into mouse motion).
+  let touchMask = 0;
+  const touchStick = { x: 0, y: 0 };
+  const touchPad = $('touch-pad');
+  const coarsePointer = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+  function touchPadWanted() {
+    if (settings.touchControls === 'on') return true;
+    if (settings.touchControls === 'off') return false;
+    return !!((coarsePointer && coarsePointer.matches) || navigator.maxTouchPoints > 0 && 'ontouchstart' in window);
+  }
+  function updateTouchPad() {
+    const show = wasRunning && touchPadWanted();
+    touchPad.hidden = !show;
+    if (!show) { touchMask = 0; touchStick.x = touchStick.y = 0; }
+  }
+  if (coarsePointer && coarsePointer.addEventListener) coarsePointer.addEventListener('change', updateTouchPad);
+  for (const button of touchPad.querySelectorAll('[data-act]')) {
+    const bit = 1 << ACTION_INDEX.get(button.dataset.act);
+    // A tap can start and end inside one game frame; keep it held long enough to be read.
+    let downAt = 0, timer = 0;
+    const clear = () => { timer = 0; touchMask &= ~bit; button.classList.remove('down'); };
+    const release = () => {
+      if (timer || !(touchMask & bit)) return;
+      timer = setTimeout(clear, Math.max(0, 120 - (performance.now() - downAt)));
+    };
+    button.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      try { button.setPointerCapture(ev.pointerId); } catch (_) { /* not capturable */ }
+      if (timer) { clearTimeout(timer); timer = 0; }
+      downAt = performance.now();
+      touchMask |= bit;
+      button.classList.add('down');
+    });
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+    button.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  }
+  const stick = $('tp-stick');
+  const knob = stick.querySelector('.tp-knob');
+  let stickPointer = null;
+  function moveStick(ev) {
+    const r = stick.getBoundingClientRect();
+    const radius = r.width / 2;
+    let dx = (ev.clientX - (r.left + radius)) / radius, dy = (ev.clientY - (r.top + radius)) / radius;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
+    touchStick.x = dx;
+    touchStick.y = -dy;
+    knob.style.transform = 'translate(' + (dx * radius * 0.6) + 'px,' + (dy * radius * 0.6) + 'px)';
+  }
+  function releaseStick() {
+    stickPointer = null;
+    touchStick.x = touchStick.y = 0;
+    knob.style.transform = '';
+  }
+  stick.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    stickPointer = ev.pointerId;
+    try { stick.setPointerCapture(ev.pointerId); } catch (_) { /* not capturable */ }
+    moveStick(ev);
+  });
+  stick.addEventListener('pointermove', (ev) => { if (ev.pointerId === stickPointer) moveStick(ev); });
+  stick.addEventListener('pointerup', releaseStick);
+  stick.addEventListener('pointercancel', releaseStick);
+  stick.addEventListener('lostpointercapture', releaseStick);
 
   window.crossingWasm = {
     input: { mask: inputMask, stick: inputStick },
@@ -727,9 +803,11 @@
         if (/\.zip$/i.test(f.name)) all.push(...await readZip(await f.arrayBuffer()));
         else all.push({ name: f.name.toLowerCase(), data: new Uint8Array(await f.arrayBuffer()) });
       }
-      const picked = all.filter((f) => SAVE_FILES.includes(f.name));
-      if (!picked.some((f) => f.name === 'rvforest.dat')) {
-        throw new Error('choose a CrossingWASM save zip, or rvforest.dat (and banner.bin) from a City Folk save');
+      const picked = SAVE_FILES.map((name) => all.find((f) => f.name === name)).filter(Boolean);
+      const missing = SAVE_FILES.filter((name) => !picked.some((f) => f.name === name));
+      if (missing.length) {
+        throw new Error('both rvforest.dat and banner.bin are needed (missing: ' + missing.join(' and ') +
+          '). Choose a CrossingWASM save zip, or select both files together.');
       }
       if (!confirm('Replace the save in this browser with ' + picked.map((f) => f.name).join(' and ') + '? The game restarts afterwards.')) return;
       const parts = SAVE_DATA.split('/');
@@ -949,6 +1027,7 @@
       el.loader.hidden = true;
       el.toolbar.hidden = false;
       showToolbar();
+      updateTouchPad();
       canvas.focus();
     },
     onAbort: function (what) {

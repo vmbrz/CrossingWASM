@@ -14,6 +14,30 @@
 <main id="stage">
   <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
 
+  <div id="touch-pad" hidden>
+    <div class="tp-cluster tp-left">
+      <div class="tp-row"><button type="button" class="tp-btn" data-act="c">C</button><button type="button" class="tp-btn" data-act="z">Z</button></div>
+      <div id="tp-stick" class="tp-stick" role="slider" aria-label="Nunchuk stick" aria-valuetext="centred"><div class="tp-knob"></div></div>
+      <div class="tp-dpad" role="group" aria-label="D-pad">
+        <button type="button" class="tp-btn tp-up" data-act="up" aria-label="D-pad up">&#9650;</button>
+        <button type="button" class="tp-btn tp-dleft" data-act="left" aria-label="D-pad left">&#9664;</button>
+        <button type="button" class="tp-btn tp-dright" data-act="right" aria-label="D-pad right">&#9654;</button>
+        <button type="button" class="tp-btn tp-down" data-act="down" aria-label="D-pad down">&#9660;</button>
+      </div>
+    </div>
+    <div class="tp-cluster tp-center">
+      <button type="button" class="tp-btn tp-small" data-act="minus" aria-label="Minus">&minus;</button>
+      <button type="button" class="tp-btn tp-small" data-act="home">HOME</button>
+      <button type="button" class="tp-btn tp-small" data-act="plus" aria-label="Plus">+</button>
+      <button type="button" class="tp-btn tp-small" data-act="shake">Shake</button>
+    </div>
+    <div class="tp-cluster tp-right">
+      <div class="tp-row"><button type="button" class="tp-btn" data-act="one">1</button><button type="button" class="tp-btn" data-act="two">2</button></div>
+      <button type="button" class="tp-btn tp-b" data-act="b">B</button>
+      <button type="button" class="tp-btn tp-a" data-act="a">A</button>
+    </div>
+  </div>
+
   <div id="toolbar" class="toolbar" hidden>
     <button type="button" id="btn-controls" class="chip" aria-haspopup="dialog" aria-controls="controls">Controls</button>
     <button type="button" id="btn-settings" class="chip" aria-haspopup="dialog" aria-controls="settings">Settings</button>
@@ -98,6 +122,15 @@
       <h3>Controller settings</h3>
       <label class="toggle"><input type="checkbox" data-setting="keyboardMouse"> Keyboard and mouse</label>
       <div class="settings-grid">
+        <label for="set-touch">On-screen controls</label>
+        <select id="set-touch">
+          <option value="auto">Automatic (touch screens)</option>
+          <option value="on">On</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+      <p class="hint">On a phone or tablet, touch the game to aim the Wii Remote pointer and use the on-screen buttons for the rest. Turn the device sideways and use Fullscreen for the most room.</p>
+      <div class="settings-grid">
         <label for="set-gamepad">Gamepad</label>
         <select id="set-gamepad"></select>
       </div>
@@ -116,6 +149,7 @@
 
       <h3>Saves</h3>
       <p class="hint">Save in the game as usual. The save is the game's own Wii save files, <code>rvforest.dat</code> and <code>banner.bin</code> (the same files a Wii's system memory or Dolphin keeps), stored in this browser. <b>Export save</b> downloads both in one zip, as a backup or for Dolphin. <b>Import save</b> takes that zip, or the two files from Dolphin or another browser.</p>
+      <p class="notice notice-warn" role="note"><b>Import needs both files.</b> Select <code>rvforest.dat</code> and <code>banner.bin</code> together (or a zip with both). If either is missing, nothing is imported.</p>
       <div class="row">
         <button type="button" id="btn-export-save" class="chip">Export save</button>
         <button type="button" id="btn-import-save" class="chip">Import save</button>

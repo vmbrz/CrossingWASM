@@ -81,3 +81,50 @@ html, body, #loader { background: #000; }
 .bindings button.bind.empty, #btn-mute-key.empty { color: #6a6a6a; }
 #controls .row, #settings .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 #toolbar .chip { background: rgba(0,0,0,.82); }
+
+#settings .notice { border-radius: 0; font-size: 12.5px; margin: 8px 0; }
+
+/* On-screen controls: square, translucent black, out of the way of the middle of the screen */
+#touch-pad {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#touch-pad[hidden] { display: none; }
+.tp-cluster { display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.tp-center { flex-direction: row; align-self: flex-start; gap: 8px; }
+.tp-row { display: flex; gap: 10px; }
+.tp-btn {
+  pointer-events: auto; touch-action: none;
+  min-width: 48px; min-height: 48px; padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, .35); border-radius: 0; background: rgba(0, 0, 0, .45);
+  color: #fff; font: 600 16px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.tp-btn.down { background: rgba(255, 255, 255, .85); color: #000; }
+.tp-btn:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.tp-small { min-width: 44px; min-height: 44px; font-size: 12px; letter-spacing: .04em; }
+.tp-a { width: 76px; height: 76px; font-size: 24px; }
+.tp-b { width: 56px; height: 56px; }
+.tp-stick {
+  pointer-events: auto; touch-action: none; position: relative;
+  width: 120px; height: 120px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .35);
+}
+.tp-knob {
+  position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px;
+  border: 1px solid rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .25);
+}
+.tp-dpad { display: grid; grid-template: repeat(3, 44px) / repeat(3, 44px); gap: 2px; }
+.tp-dpad .tp-btn { min-width: 44px; min-height: 44px; padding: 0; font-size: 14px; }
+.tp-up { grid-area: 1 / 2; } .tp-dleft { grid-area: 2 / 1; } .tp-dright { grid-area: 2 / 3; } .tp-down { grid-area: 3 / 2; }
+@media (max-height: 480px) {
+  .tp-stick { width: 96px; height: 96px; }
+  .tp-dpad { grid-template: repeat(3, 38px) / repeat(3, 38px); }
+  .tp-dpad .tp-btn { min-width: 38px; min-height: 38px; }
+  .tp-a { width: 64px; height: 64px; }
+}
+@media (max-width: 560px) {
+  .settings-grid { grid-template-columns: 1fr; }
+  #controls .panel, #settings .panel { padding: 14px 16px; }
+}
+#canvas { touch-action: none; }
