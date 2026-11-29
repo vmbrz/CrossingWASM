@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#5ec8ff">
+<title>CrossingWASM</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2338b26b'/%3E%3Cpath d='M6 16l10-9 10 9v10H6z' fill='%23ffd166'/%3E%3Crect x='13' y='19' width='6' height='7' rx='1' fill='%23a0522d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="crossing.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+
+  <div id="toolbar" class="toolbar" hidden>
+    <button type="button" id="btn-controls" class="chip" aria-haspopup="dialog" aria-controls="controls">Controls</button>
+    <button type="button" id="btn-settings" class="chip" aria-haspopup="dialog" aria-controls="settings">Settings</button>
+    <button type="button" id="btn-fullscreen" class="chip">Fullscreen</button>
+  </div>
+
+  <section id="loader" class="overlay" aria-live="polite">
+    <div class="acwii-scene" aria-hidden="true"><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><i class="acwii-leaf"></i><b class="acwii-spark"></b><b class="acwii-spark"></b><b class="acwii-spark"></b><b class="acwii-spark"></b><b class="acwii-spark"></b><b class="acwii-spark"></b></div>
+    <div class="panel">
+      <h1>CrossingWASM</h1>
+      <p class="tagline">Animal Crossing: Let's Go to the City from your own disc, recompiled to WebAssembly and WebGPU.</p>
+      <ul id="checks" class="checks" hidden></ul>
+      <div id="compat-error" class="notice notice-error" role="alert" hidden></div>
+      <div id="progress-area">
+        <div id="progress" class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Loading progress">
+          <div id="progress-fill" class="bar-fill"></div>
+        </div>
+        <p id="status" class="status">Checking your browser…</p>
+      </div>
+      <button type="button" id="btn-start" class="primary" hidden>Click to start</button>
+      <p id="start-hint" class="hint" hidden>Sound and input begin after this click.</p>
+    </div>
+  </section>
+
+  <section id="controls" class="overlay overlay-modal" role="dialog" aria-modal="true" aria-labelledby="controls-title" hidden>
+    <div class="panel panel-wide">
+      <div class="panel-head">
+        <h2 id="controls-title">Controls</h2>
+        <button type="button" class="chip" data-close aria-label="Close controls">Close</button>
+      </div>
+      <p class="hint">The mouse is the Wii Remote pointer. Click a binding, then press a key, a mouse button or a gamepad button for it. <kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> clears. Bindings are saved in this browser.</p>
+      <div class="table-wrap">
+        <table class="bindings">
+          <thead><tr><th scope="col">Wii Remote / Nunchuk</th><th scope="col">Binding</th><th scope="col">Alternative</th></tr></thead>
+          <tbody id="binding-rows"></tbody>
+        </table>
+      </div>
+      <p class="hint">A gamepad's left stick also moves the Nunchuk stick.</p>
+      <div class="row">
+        <button type="button" id="btn-reset-controls" class="chip">Reset to default</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" class="overlay overlay-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="panel panel-wide">
+      <div class="panel-head">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" class="chip" data-close aria-label="Close settings">Close</button>
+      </div>
+
+      <h3>Resolution</h3>
+      <div class="settings-grid">
+        <label for="set-resolution">Internal resolution</label>
+        <select id="set-resolution" data-setting="resolutionScale">
+          <option value="0">Auto (window size)</option>
+          <option value="1">Native (1x)</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+          <option value="3">3x</option>
+          <option value="4">4x</option>
+          <option value="6">6x</option>
+          <option value="8">8x</option>
+        </select>
+      </div>
+
+      <h3>Graphics</h3>
+      <div class="settings-grid">
+        <label for="set-interp">Frame interpolation (experimental)</label>
+        <select id="set-interp" data-setting="frameInterpolation">
+          <option value="0">Off</option>
+          <option value="120">120 FPS</option>
+          <option value="180">180 FPS</option>
+        </select>
+        <span>Display mode</span>
+        <button type="button" id="btn-settings-fullscreen" class="chip">Fullscreen</button>
+      </div>
+      <label class="toggle"><input type="checkbox" data-setting="smoothCopies"> Copy filter (smooth screen copies)</label>
+      <label class="toggle"><input type="checkbox" data-setting="skipUnreadyPipelines"> Skip draws while shaders compile (always off in Firefox)</label>
+      <label class="toggle"><input type="checkbox" data-setting="showFps"> Show FPS</label>
+      <p class="hint">Graphics API: WebGPU<span id="gpu-name"></span></p>
+
+      <h3>Controller settings</h3>
+      <label class="toggle"><input type="checkbox" data-setting="keyboardMouse"> Keyboard and mouse</label>
+      <div class="settings-grid">
+        <label for="set-gamepad">Gamepad</label>
+        <select id="set-gamepad"></select>
+      </div>
+      <label class="toggle"><input type="checkbox" data-setting="vibration"> Controller vibration (gamepad rumbles when the Wii Remote would)</label>
+      <div class="row"><button type="button" id="btn-open-controls" class="chip">Button mapping…</button><button type="button" id="btn-reset-controls-settings" class="chip">Reset to default</button><span id="reset-controls-result" class="hint" role="status"></span></div>
+
+      <h3>Audio</h3>
+      <div class="settings-grid">
+        <label for="set-volume">Master <span id="volume-value"></span></label>
+        <input type="range" id="set-volume" min="0" max="100" step="1" data-setting="volume">
+        <span>Mute shortcut</span>
+        <button type="button" id="btn-mute-key" class="bind"></button>
+      </div>
+      <label class="toggle"><input type="checkbox" data-setting="muted"> Mute</label>
+      <label class="toggle"><input type="checkbox" data-setting="mixWorker"> Mix audio on a worker thread</label>
+
+      <h3>Saves</h3>
+      <p class="hint">Save in the game as usual. The save is the game's own Wii save files, <code>rvforest.dat</code> and <code>banner.bin</code> (the same files a Wii's system memory or Dolphin keeps), stored in this browser. Export them as a backup or to use in Dolphin; import them from Dolphin or another browser.</p>
+      <div class="row">
+        <button type="button" id="btn-export-save" class="chip">Export save</button>
+        <button type="button" id="btn-import-save" class="chip">Import save</button>
+        <input type="file" id="import-save-file" accept=".dat,.bin" multiple hidden>
+        <span id="save-result" class="hint" role="status"></span>
+      </div>
+      <p class="hint">Changes apply immediately and are saved in this browser.</p>
+    </div>
+  </section>
+
+  <section id="error" class="overlay overlay-modal" role="alertdialog" aria-modal="true" aria-labelledby="error-title" hidden>
+    <div class="panel panel-wide">
+      <h2 id="error-title">Something went wrong</h2>
+      <p id="error-summary" class="notice notice-error"></p>
+      <p class="hint">The details below include the error and the most recent console output. Copy them when reporting the problem.</p>
+      <textarea id="error-details" class="details" readonly spellcheck="false" aria-label="Error details"></textarea>
+      <div class="row">
+        <button type="button" id="btn-copy" class="primary">Copy details</button>
+        <button type="button" id="btn-reload" class="chip">Reload</button>
+        <button type="button" id="btn-dismiss" class="chip">Dismiss</button>
+        <span id="copy-result" class="hint" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+  <noscript><div class="overlay"><div class="panel"><h1>CrossingWASM</h1><p>This page needs JavaScript, WebAssembly and WebGPU.</p></div></div></noscript>
+</main>
+<script src="main.js"></script>
+</body>
+</html>

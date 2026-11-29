@@ -1,0 +1,45 @@
+schema_version: 1
+workspace_root: ../..
+
+project:
+  id: acwii-ruup01
+  display_name: "Animal Crossing: Let's Go to the City (PAL)"
+  game_id: RUUP01
+  region: P
+  base_manifest_format: acwii-recomp-base-manifest
+  base_manifest_stem: acwii_base
+
+memory:
+  base: 0x80000000
+  # MEM1 (24 MiB) + the 5 MiB overlay at 0x81800000 that holds the linked RELs (link_rels.py).
+  size: 0x01D00000
+  # From __init_registers (0x800041A8) in RUUP01 rev 1 main.dol.
+  sda_base: 0x80754440
+  sda2_base: 0x8075AAC0
+
+inputs:
+  dol:
+    # main.dol plus every REL linked at its fixed home, written by projects/acwii/link_rels.py
+    # (which checks main.dol against the RUUP01 rev 1 SHA-256 before linking).
+    path: build/acwii/main_rels.dol
+
+translation:
+  entry_points:
+    - 0x8000403C
+  # Generated from the user's main.dol by projects/acwii/make_function_map.py (never committed).
+  function_map:
+    path: build/acwii/MAP.txt
+  allow_unsupported_instructions: false
+
+runtime:
+  # Written by projects/acwii/retarget_runtime.py from runtime/src (MKW addresses -> City Folk).
+  native_registration_root: build/acwii/runtime-src
+  native_abi_directories:
+    - build/acwii/runtime-src/hle/gx
+
+output:
+  root: build/acwii/generated
+  functions: functions
+  runtime_config: RuntimeConfig.h
+  data_initializer: data_sections_init.cpp
+  base_manifest: ../base/acwii_base_manifest.json

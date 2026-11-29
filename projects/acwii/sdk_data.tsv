@@ -1,0 +1,109 @@
+# Exact-text patches for MKW (RMCP01) data addresses and r13 offsets in runtime/src, rewritten for
+# City Folk (RUUP01 rev 1). retarget_runtime.py fails if a "from" text is not found in its file.
+# City Folk r13 = 0x80754440. Every OS small-data variable sits 0x4200 closer to r13 than in MKW.
+# file	from	to	evidence
+hle/os/os_internal.h	kInterruptHandlerTablePtrAddr = 0x803868f8u	kInterruptHandlerTablePtrAddr = 0x80752338u	__OSSetInterruptHandler 803808ec: lwz r5,-0x2108(r13)
+hle/os/os_internal.h	kDefaultThreadContextAddr = 0x80347498u	kDefaultThreadContextAddr = 0x806cdcf8u	__OSThreadInit 80383f30: base r31 = 806cdcf8, RunQueue at +0x318, IdleContext at +0x418 (same layout as MKW)
+hle/os/os_internal.h	kIdleThreadContextAddr = 0x803478b0u	kIdleThreadContextAddr = 0x806ce110u	__OSThreadInit 80383f30: addi r3,r31,0x418; SelectThread 80384530 loads 806ce110
+hle/os/os_internal.h	kThreadQueueArrayAddr = 0x803477b0u	kThreadQueueArrayAddr = 0x806ce010u	SelectThread 80384530 indexes RunQueue at 806ce010 (0x100 bytes to IdleContext)
+hle/os/os_internal.h	kSwitchThreadCallbackPtrAddr = 0x80385ae0u	kSwitchThreadCallbackPtrAddr = 0x807505b8u	SelectThread 80384530: lwz r12,-0x3e88(r13) then calls it
+hle/os/os_internal.h	kSchedulerReschedCounterAddr = 0x8038691cu	kSchedulerReschedCounterAddr = 0x8075235cu	r13-0x20e4, written by SelectThread and __OSThreadInit (MKW r13-0x62e4)
+hle/os/os_internal.h	kSchedulerPendingFlagAddr = 0x80386920u	kSchedulerPendingFlagAddr = 0x80752360u	r13-0x20e0, read/cleared by SelectThread (MKW r13-0x62e0)
+hle/os/os_internal.h	kSchedulerIdleFlagAddr = 0x80386918u	kSchedulerIdleFlagAddr = 0x80752358u	r13-0x20e8, SelectThread's first early-out check (MKW r13-0x62e8)
+hle/os/os_internal.h	kAlarmQueueOffsetFromR13 = 0x6360u	kAlarmQueueOffsetFromR13 = 0x2160u	InsertAlarm 8037b408: lwz/stw/addi r13-0x2160
+hle/os/os_thread.cpp	kSchedulerInitFlagAddr = 0x80347130u	kSchedulerInitFlagAddr = 0x806cd990u	OSCreateThread 803847ac: lwz r0,0x40(806cd950); 0x368 below DefaultThread as in MKW
+hle/os/os_thread.cpp	kThreadAttrSourceAddr = 0x80385AA8u	kThreadAttrSourceAddr = 0x80750588u	OSCreateThread 803847ac: lwz r4,-0x3eb8(r13); rlwinm 0xF8; ori 4 (same use as the HLE)
+hle/os/os_interrupt.cpp	0x801b0000u - 0x43f4u; // 0x801abc0c	0x8038653cu; // City Folk default power callback	OSSetPowerCallback 8038608c: lis/addi 8038653c stored as the default
+hle/os/os_interrupt.cpp	r13 - 0x62b8u	r13 - 0x20b8u	OSSetPowerCallback 8038608c: lwz/stw -0x20b8(r13)
+hle/os/os_interrupt.cpp	r13 - 0x62c0u	r13 - 0x20c0u	OSSetPowerCallback 8038608c: lwz r0,-0x20c0(r13)
+hle/os/os_interrupt.cpp	Memory::Read32(ctx->gpr[13] + -25620); // 0x803867EC at r13-0x6414	Memory::Read32(ctx->gpr[13] - 0x2974); // IPC buffer lo at r13-0x2974	IPCGetBufferLo 8022183c: lwz r3,-0x2974(r13); IPCSetBufferLo 80221844 stores it
+hle/os/os_interrupt.cpp	Memory::Write32(ctx->gpr[13] + -25620, newBufLo);	Memory::Write32(ctx->gpr[13] - 0x2974, newBufLo);	same slot as above
+hle/os/os_init.cpp	r13 - 0x62ccu, 1	r13 - 0x20ccu, 1	__OSInitSTM 80386178: stw r31,-0x20cc(r13) after both opens
+hle/os/os_init.cpp	r13 - 0x62c8u, 0x00535401	r13 - 0x20c8u, 0x00535401	__OSInitSTM 80386178: /dev/stm/immediate handle to -0x20c8(r13)
+hle/os/os_init.cpp	r13 - 0x62c4u, 0x00535402	r13 - 0x20c4u, 0x00535402	__OSInitSTM 80386178: /dev/stm/eventhook handle to -0x20c4(r13)
+hle/os/os_init.cpp	    func_8055531C(ctx);	    // acwii: City Folk has no StaticR.rel prolog to call.	MKW-only module
+hle/gx/gx_vertex.cpp	PPC_NATIVE_OVERRIDE_VOID(80048c30, GX__End_80048c30, (), ());	PPC_NATIVE_OVERRIDE_VOID(80048c30, GX__End_80048c30, (), ()); extern "C" void GX__End_80295cb8() { GX__End_80044b30(); } PPC_NATIVE_OVERRIDE_VOID(80295cb8, GX__End_80295cb8, (), ());	City Folk has a third out-of-line GXEnd copy (80295cb8)
+hle/vi.cpp	uint32_t sSystemPtr = Memory::Read32(kEggSSystemAddr);	uint32_t sSystemPtr = 1u; // acwii: City Folk has no EGG sSystem guard; VI calls the post-retrace callback unconditionally	MKW-only guard (EGG::BaseSystem::sSystem); real VI calls the callback every retrace
+memory.cpp	        .sizeBytes = 0x200000,	        .sizeBytes = 0x500000, // acwii: City Folk REL homes (projects/acwii/link_rels.py OVERLAY_SIZE)	City Folk links its 187 RELs at 0x81800000-0x81C52180
+# --- boot, identity, scheduler copy, widescreen (MKW-specific runtime code) ---
+system_bridge.cpp	const uint32_t dolCtorStart = 0x80244DE0;	const uint32_t dolCtorStart = 0x80465880; // acwii: City Folk _ctors	__init_cpp 803888cc walks the table from 80465880
+system_bridge.cpp	const uint32_t dolCtorEnd = 0x80244EA0;	const uint32_t dolCtorEnd = 0x80465BB0; // acwii: zero terminator of City Folk _ctors (204 entries)	first zero word of the table
+system_bridge.cpp	const uint32_t ctorStart = 0x8088f400;	const uint32_t ctorStart = 0u; // acwii: City Folk module ctors run from each REL prolog after OSLink	City Folk has no StaticR.rel
+system_bridge.cpp	const uint32_t ctorEnd = 0x8088f704;	const uint32_t ctorEnd = 0u;	see above
+system_bridge.cpp	constexpr uint32_t kMem1ArenaLoDefault = 0x80399180u;	constexpr uint32_t kMem1ArenaLoDefault = 0x807667C0u; // acwii: City Folk __ArenaLo	OSInit 8037aa50 falls back to 807667c0 (end of the DOL stack); MKW value would put the heap on City Folk code
+system_bridge.cpp	entries.push_back({0x80000000u, 0x524D4350u, "Disc game code"}); // RMCP	entries.push_back({0x80000000u, 0x52555550u, "Disc game code"}); // RUUP	RUUP01 boot.bin
+system_bridge.cpp	entries.push_back({0x80000004u, 0x30310100u, "Disc maker/id"});  // 01 + disc 1	entries.push_back({0x80000004u, 0x30310001u, "Disc maker/id"});  // acwii: maker 01, disc 0, revision 1	RUUP01 boot.bin bytes 4-7 = 30 31 00 01
+system_bridge.cpp	entries.push_back({0x80003180u, 0x524D4350u, "OS app game code"}); // RMCP	entries.push_back({0x80003180u, 0x52555550u, "OS app game code"}); // RUUP	RUUP01
+system_bridge.cpp	entries.push_back({0x80003194u, 0x524D4350u, "OS app gamename"});  // RMCP	entries.push_back({0x80003194u, 0x52555550u, "OS app gamename"});  // RUUP	RUUP01
+hle/storage/dvd.cpp	return RuntimeHle::CurrentGameCode(0x524D4350u); // RMCP	return RuntimeHle::CurrentGameCode(0x52555550u); // RUUP	RUUP01
+hle/storage/dvd.cpp	Memory::Write8(diskHeader + 0x06, 0x01);        // Disk #1	Memory::Write8(diskHeader + 0x06, 0x00); Memory::Write8(diskHeader + 0x07, 0x01); // acwii: RUUP01 boot.bin: disc 0, revision 1	RUUP01 boot.bin bytes 6-7
+hle/storage/dvd.cpp	Mario Kart Wii DATA directory	Animal Crossing: Let's Go to the City (RUUP01) DATA directory	user-facing message
+hle/esp.cpp	MKW_TITLE_ID_HI = 0x00010004;	MKW_TITLE_ID_HI = 0x00010000; // acwii: City Folk is an ordinary disc title	City Folk saves under /title/00010000/52555550
+hle/esp.cpp	MKW_TITLE_ID_LO = 0x524D4350; // "RMCP" fallback	MKW_TITLE_ID_LO = 0x52555550; // "RUUP" fallback	RUUP01
+hle/storage/nand_internal.h	kNandTitleIdHi = 0x00010004;	kNandTitleIdHi = 0x00010000; // acwii: City Folk is an ordinary disc title	City Folk saves under /title/00010000/52555550
+hle/storage/nand_internal.h	kNandTitleIdLo = 0x524D4350; // "RMCP" fallback	kNandTitleIdLo = 0x52555550; // "RUUP" fallback	RUUP01
+fiber_manager.cpp	kThreadQueueArrayAddr = 0x803477b0u;	kThreadQueueArrayAddr = 0x806ce010u;	same value as hle/os/os_internal.h: City Folk RunQueue
+fiber_manager.cpp	kSchedulerPendingFlagAddr = 0x80386920u;	kSchedulerPendingFlagAddr = 0x80752360u;	same as os_internal.h (r13-0x20e0)
+fiber_manager.cpp	kSchedulerReschedCounterAddr = 0x8038691cu;	kSchedulerReschedCounterAddr = 0x8075235cu;	same as os_internal.h (r13-0x20e4)
+fiber_manager.cpp	kSchedulerIdleFlagAddr = 0x80386918u;	kSchedulerIdleFlagAddr = 0x80752358u;	same as os_internal.h (r13-0x20e8)
+hle/net/network_deferred.cpp	0x80347498	0x806cdcf8	City Folk DefaultThread (as os_internal.h kDefaultThreadContextAddr)
+dynamic_aspect.cpp	void ApplyEggScreenRecords(uint32_t surfaceWidth, uint32_t surfaceHeight) {	void ApplyEggScreenRecords(uint32_t surfaceWidth, uint32_t surfaceHeight) { (void)surfaceWidth; (void)surfaceHeight; return; // acwii: City Folk draws 16:9 itself when SCGetAspectRatio says wide; MKW EGG screen records do not exist	MKW-only screen objects at MKW addresses
+dynamic_aspect.cpp	void AssertMkwOffscreenScreenBypass() {	void AssertMkwOffscreenScreenBypass() { return; // acwii: MKW gfx node lists do not exist in City Folk	MKW-only
+dynamic_aspect.cpp	AuroraSetViewportPolicy(g_forceAspect169 ? AURORA_VIEWPORT_16_9 : AURORA_VIEWPORT_STRETCH);	AuroraSetViewportPolicy(AURORA_VIEWPORT_16_9); // acwii: City Folk renders native 16:9; letterbox it to 16:9 on any surface	City Folk widescreen output
+include/abi_bridge.h	if (target == 0x8023BD38u) {	if (false && target == 0x8023BD38u) { // acwii: City Folk EGG has no ScnRenderer	MKW EGG::ScnRenderer::CreatePath option
+include/native_cpu_calls.inc	MKW_KNOWN_NATIVE_CPU_CALL(0x800847C0u, nw4r__lyt__detail__DrawQuad_800847c0);	// acwii: NW4R LYT DrawQuad not found in City Folk; its code stays translated	would route City Folk calls at the MKW address into the DrawQuad HLE
+include/native_cpu_calls.inc	MKW_KNOWN_NATIVE_CPU_CALL(0x80084D20u, nw4r__lyt__detail__DrawQuad_80084d20);	// acwii: NW4R LYT DrawQuad (2nd) not found in City Folk	see above
+music_attenuation.cpp	void TickGuest() noexcept {	void TickGuest() noexcept { return; // acwii: MKW sound-manager layout (0x809C2898); City Folk volumes are left alone	would write volumes through an MKW pointer into City Folk heap memory every audio tick
+hle/os/os_reset.cpp	extern "C" uint32_t Exit_801AE58C(int status)	extern "C" void AcwiiDumpScheduler(); extern "C" uint32_t Exit_801AE58C(int status)	diagnostic: declares the scheduler dump (runtime-overlay/hle/os/os_debug_acwii.cpp)
+hle/os/os_reset.cpp	RT_LOGF(RT_TAG_OS, "exit(status=%d) called via 0x801AE58C\n", status);	RT_LOGF(RT_TAG_OS, "exit(status=%d) called via 0x801AE58C\n", status); AcwiiDumpScheduler();	diagnostic: why the scheduler never left main()
+hle/os/os_scheduler.cpp	extern "C" void SelectThread_801a9c08(CpuContext* ctx)	extern "C" void SelectThreadOnce_acwii(CpuContext* ctx)	body is wrapped by runtime-overlay/hle/os/os_scheduler_acwii.cpp, which keeps scheduling while City Folk main() is suspended
+hle/os/os_scheduler.cpp	PPC_NATIVE_OVERRIDE_VOID(801A9C08, SelectThread_801a9c08, (CpuContext* ctx), (ctx));	// acwii: the SelectThread hook is registered in runtime-overlay/hle/os/os_scheduler_acwii.cpp	see above
+hle/os/os_reset.cpp	Mario Kart Wii	Animal Crossing: Let's Go to the City	user-facing error messages (PPCHalt, OS panic, exit)
+main.cpp	"Mario Kart Wii");	"Animal Crossing: Let's Go to the City");	Discord presence name (desktop builds)
+# --- City Folk keyboard + mouse Wii Remote (runtime-overlay/hle/input/kpad_mouse_acwii.cpp) ---
+hle/input/kpad.cpp	// Neutral sticks and no buttons while an overlay owns input; the remote stays connected.	extern "C" bool AcwiiEmulatedKpadSample(uint32_t chan, WiiRemoteInput::KpadSample* sample); extern "C" void AcwiiWritePointer(uint32_t chan, uint32_t status, int32_t valid); // acwii: keyboard + mouse remote (runtime-overlay/hle/input/kpad_mouse_acwii.cpp). Neutral sticks and no buttons while an overlay owns input; the remote stays connected.	keyboard + mouse Wii Remote for City Folk
+hle/input/kpad.cpp	if (!WiiRemoteInput::ReadKpadSample(chan, sample)) {	if (!WiiRemoteInput::ReadKpadSample(chan, sample) && !AcwiiEmulatedKpadSample(chan, &sample)) {	fall back to the keyboard + mouse remote when no real remote answers
+hle/input/kpad.cpp	return WriteStatus(chan, statusPtr, have ? &sample : nullptr);	const int32_t acwiiValid = WriteStatus(chan, statusPtr, have ? &sample : nullptr); AcwiiWritePointer(chan, statusPtr, acwiiValid); return acwiiValid;	mouse pointer as the IR pointer
+hle/input/wpad.cpp	extern "C" int32_t WPADProbe_HLE(uint32_t chan, uint32_t typePtr)	WiiRemoteInput::Kind AcwiiRemoteKind(uint32_t chan); extern "C" int32_t WPADProbe_HLE(uint32_t chan, uint32_t typePtr)	declares the emulated remote kind
+hle/input/wpad.cpp	const WiiRemoteInput::Kind kind = WiiRemoteInput::EffectiveKind(chan);	const WiiRemoteInput::Kind kind = AcwiiRemoteKind(chan);	WPADProbe reports the keyboard + mouse remote with Nunchuk on port 1
+hle/input/wpad.cpp	if (WiiRemoteInput::IsRemoteChannel(chan)) {	if (kind != WiiRemoteInput::Kind::NotWii) {	see above
+hle/os/os_interrupt.cpp	const bool previous = g_interrupts_enabled.exchange(false);	AcwiiWatchScnRoot(); const bool previous = g_interrupts_enabled.exchange(false);	diagnostic: scene-root vtable watch on a hot path
+hle/os/os_interrupt.cpp	const bool prev = g_interrupts_enabled.exchange(level != 0);	AcwiiWatchScnRoot(); const bool prev = g_interrupts_enabled.exchange(level != 0);	diagnostic: scene-root vtable watch on a hot path
+hle/os/os_interrupt.cpp	extern "C" int32_t OS__DisableInterrupts_801a65ac()	extern "C" void AcwiiWatchScnRoot(); extern "C" int32_t OS__DisableInterrupts_801a65ac()	declares the diagnostic
+hle/gx/gx_stream_common.h	        const auto& f = g_hleGxState.vtxAttrFmt[fmt][attr];	        if (attr == GX_VA_NBT) continue; /* acwii: NBT lives in the NRM row; its unset default {cnt 1, F32} turned plain normals into NBT */ const auto& f = g_hleGxState.vtxAttrFmt[fmt][attr];	raw-FIFO publish wrote the never-set NBT row over NRM, so City Folk draws decoded 56-byte vertices for 32-byte ones
+hle/gx/gx_texture.cpp	extern "C" void GX__LoadTlut_80170fa8(uint32_t oa, uint32_t tl) {	extern "C" void AcwiiSyncGuestTlutObj(uint32_t oa); extern "C" void GX__LoadTlut_80170fa8(uint32_t oa, uint32_t tl) {	declare the g3d resource-palette decoder (gx_tlut_acwii.cpp)
+hle/gx/gx_texture.cpp	auto metaIt = g_TlutObjMeta.find(oa);	AcwiiSyncGuestTlutObj(oa); auto metaIt = g_TlutObjMeta.find(oa);	g3d LoadResTlutObj passes guest-built GXTlutObjs: build the host object from them
+hle/gx/gx_texture.cpp	meta.dataAddr=CanonicalizeGxMainRamAddress(da); meta.format=f; meta.entries=(u16)e; meta.dirty=false;	meta.dataAddr=CanonicalizeGxMainRamAddress(da); meta.format=f; meta.entries=(u16)e; meta.dirty=false; AcwiiWriteGuestTlutObj(oa, da, f, e);	GXInitTlutObj fills the guest object too: g3d copies it and loads the copy (gx_tlut_acwii.cpp)
+hle/gx/gx_texture.cpp	extern "C" void GX__InitTlutObj_80170f80(uint32_t oa, uint32_t da, uint32_t f, uint32_t e) {	extern "C" void AcwiiWriteGuestTlutObj(uint32_t, uint32_t, uint32_t, uint32_t); extern "C" void GX__InitTlutObj_80170f80(uint32_t oa, uint32_t da, uint32_t f, uint32_t e) {	declare the guest TLUT writer (gx_tlut_acwii.cpp)
+hle/audio/ax_mix.cpp	        Memory::Write32(g_axTaskPtr + 0x10u, Memory::Read16(r13 - 0x73fcu));	        Memory::Write32(g_axTaskPtr + 0x10u, Memory::Read16(r13 - 0x3f04u));	City Folk __AXOutInitDSP 80376568: lhz r31,-0x3f04(r13) -> task+0x10 (IRAM length)
+hle/audio/ax_mix.cpp	        Memory::Write16(g_axTaskPtr + 0x24u, Memory::Read16(r13 - 0x7400u));	        Memory::Write16(g_axTaskPtr + 0x24u, Memory::Read16(r13 - 0x3f08u));	80376570: lhz r8,-0x3f08(r13) -> task+0x24
+hle/audio/ax_mix.cpp	        Memory::Write16(g_axTaskPtr + 0x26u, Memory::Read16(r13 - 0x73feu));	        Memory::Write16(g_axTaskPtr + 0x26u, Memory::Read16(r13 - 0x3f06u));	80376578: lhz r0,-0x3f06(r13) -> task+0x26
+hle/audio/ax_mix.cpp	        Memory::Write32(r13 - 0x66d8u, 1);	        Memory::Write32(r13 - 0x2240u, 1);	AX "DSP init done" flag (80376588 stw -0x2240(r13); __AXDSPInitCallback sets 1); MKW's offset hit an unrelated City Folk variable
+hle/audio/ax_mix.cpp	        Memory::Write32(r13 - 0x66dcu, 0);	        Memory::Write32(r13 - 0x2244u, 0);	AX "DSP done" flag (803765BC stw -0x2244(r13))
+include/runtime_config.h	inline constexpr const char* kApplicationDirectoryName = "WiiCompiled";	inline constexpr const char* kApplicationDirectoryName = "CrossingWASM";	CrossingWASM branding: app data folder (browser saves live under /home/web_user/.local/share/CrossingWASM)
+include/runtime_config.h	    output << "# WiiCompiled user configuration\n"	    output << "# CrossingWASM user configuration\n"	branding
+product/base_product.cpp	        "WiiCompiled",	        "CrossingWASM",	branding: aurora app name
+main.cpp	    return std::filesystem::path("/tmp/WiiCompiled/Logs");	    return std::filesystem::path("/tmp/CrossingWASM/Logs");	branding
+main.cpp	        state.file << "[runtime] WiiCompiled "	        state.file << "[runtime] CrossingWASM "	branding
+main.cpp	        message.append("\n\nSee the WiiCompiled Logs folder for the full diagnostic.");	        message.append("\n\nSee the CrossingWASM Logs folder for the full diagnostic.");	branding
+main.cpp	"WiiCompiled - Fatal Error"	"CrossingWASM - Fatal Error"	branding
+host_cpu_baseline.cpp	"WiiCompiled - Unsupported Processor"	"CrossingWASM - Unsupported Processor"	branding
+hle/storage/nand_isfs.cpp	"WiiCompiled-DolphinDevice"	"CrossingWASM-DolphinDevice"	branding
+include/runtime_config.h	to WiiCompiled's Discord application ID	to the Discord application ID	branding
+hle/input/wpad.cpp	extern "C" void WPADControlMotor_HLE(uint32_t chan, uint32_t command)	extern "C" void AcwiiRumble(uint32_t chan, uint32_t command); extern "C" void WPADControlMotor_HLE(uint32_t chan, uint32_t command)	Wii Remote rumble -> the page (gamepad vibration; kpad_mouse_acwii.cpp)
+hle/input/wpad.cpp	    (void)command;	    AcwiiRumble(chan, command);	see above
+hle/os/os_scheduler.cpp	                Audio_HLE_Poll(cpu);	                Audio_HLE_PollDeferred();  /* acwii: as an interrupt: SoundThread wakeups reschedule after the AI callback returns */	City Folk: the AI callback woke SoundThread and rescheduled from inside it; with main() asleep the nested SelectThread never unwound, so the callback never returned (silent audio)
+hle/gx/gx_objects.cpp	void MarkTexObjsDirtyForRange(uint32_t addr, uint32_t size) {	extern bool g_acwiiTexRangeDirty; void MarkTexObjsDirtyForRange(uint32_t addr, uint32_t size) {	City Folk stale textures: see gx_tlut_acwii.cpp
+hle/gx/gx_objects.cpp	        it->slot->needsUpload = true;	        it->slot->needsUpload = true; g_acwiiTexRangeDirty = true;	a write touched a known texture's image
+hle/gx/gx_objects.cpp	        meta.dirty = true;	        meta.dirty = true; g_acwiiTexRangeDirty = true;	a write touched a known palette
+hle/gx/gx_objects.cpp	    MarkTexObjsDirtyForRange(addr, size);	    g_acwiiTexRangeDirty = false; MarkTexObjsDirtyForRange(addr, size);	see below
+hle/gx/gx_objects.cpp	    MarkTlutObjsDirtyForRange(addr, size);	    MarkTlutObjsDirtyForRange(addr, size); if (g_acwiiTexRangeDirty || size >= 0x10000u) GXInvalidateTexAll();	aurora caches converted textures by address and re-checks them only after GXInvalidateTexAll, which City Folk barely calls: recycled heap memory then kept showing the previous scene's images
+hle/storage/nand_api.cpp	extern "C" int32_t NANDInit_HLE(void) {	extern "C" void AcwiiPrepareWc24(); extern "C" int32_t NANDInit_HLE(void) {	City Folk save: WiiConnect24 files (nand_wc24_acwii.cpp)
+hle/storage/nand_api.cpp	    ISFS_OpenLib_Initialize(&GetPersistentCpuContext());	    ISFS_OpenLib_Initialize(&GetPersistentCpuContext()); AcwiiPrepareWc24();	write /shared2/wc24 once when missing ("Could not access the Wii system memory" otherwise)
+system_bridge.cpp	    if (RuntimeProduct::IsRetroRewind()) {	    entries.push_back({0x80003184u, 0x80000000u, "OS app type: disc"}); if (RuntimeProduct::IsRetroRewind()) {	OSGetAppType reads 0x80003184 (0x80 = disc); City Folk's WiiConnect24 tasks check it
+ppc_helpers.cpp	const auto g_timeBaseStart = std::chrono::steady_clock::now();	const auto g_timeBaseStart = std::chrono::steady_clock::now(); extern "C" uint64_t AcwiiConsoleClockTicksAtStart();	in-game clock = real time (platform/acwii_browser.cpp)
+ppc_helpers.cpp	    return TimeBaseContract::NanosecondsToTicks(static_cast<uint64_t>(nanoseconds));	    return TimeBaseContract::NanosecondsToTicks(static_cast<uint64_t>(nanoseconds)) + AcwiiConsoleClockTicksAtStart();	the time base starts at the local time since 2000-01-01, as on a console
+hle/gx/gx_init.cpp	extern "C" void GX__BeginDisplayList_80172e00(uint32_t la, uint32_t s) {	extern "C" void AcwiiForgetBoundTextures(); extern "C" void GX__BeginDisplayList_80172e00(uint32_t la, uint32_t s) {	texture binding record vs display lists (gx_tlut_acwii.cpp)
+hle/gx/gx_init.cpp	        BeginDisplayListRecording(la, s);	        AcwiiForgetBoundTextures(); BeginDisplayListRecording(la, s);	recording starts: loads from here on go into the list, not to aurora
+hle/gx/gx_init.cpp	        GX__SetCPUFifo_8016c94c(0x80344710);	        GX__SetCPUFifo_8016c94c(0x80344710); AcwiiForgetBoundTextures();	recording ended: the record holds what the list loaded, not what is bound
+hle/gx/gx_dl.cpp	extern "C" void GX__CallDisplayList_80172f64(uint32_t listAddr, uint32_t nbytes) {	extern "C" void AcwiiForgetBoundTextures(); extern "C" void GX__CallDisplayList_80172f64(uint32_t listAddr, uint32_t nbytes) { AcwiiForgetBoundTextures();	a called list may bind textures the record does not know about
