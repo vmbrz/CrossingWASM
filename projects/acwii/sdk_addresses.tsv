@@ -579,7 +579,7 @@
 8019bbe0	803a80ac	NAND::CreateDir	NANDCreateDir_HLE	NAND: size-order run of 17 identical functions
 8019bcc8	803a8194	NAND::Private::CreateDirAsync	NANDPrivateCreateDirAsync_HLE	NAND: size-order run of 17 identical functions
 8019bee8	-	NAND::Move	NANDMove_HLE	NANDMove is not linked into City Folk
-8019bf4c	803a8294	NAND::GetLength	NANDGetLength_HLE	NAND: size-order run of 11 identical functions
+8019bf4c	803a820c	NAND::GetLength	NANDGetLength_HLE	NANDGetLength is 803a820c (returns the stats length word); the symbol table calls it NANDMove. 803a8294 returns the position (nand_private_acwii.cpp)
 8019c048	803a8390	NAND::GetLengthAsync	NANDGetLengthAsync_HLE	NAND: size-order run of 11 identical functions
 8019c380	803a86c8	NAND::GetStatus	NANDGetStatus_HLE	NAND: size-order run of 11 identical functions
 8019c448	803a8790	NAND::Private::GetStatusAsync	NANDPrivateGetStatusAsync_HLE	NAND: size-order run of 11 identical functions

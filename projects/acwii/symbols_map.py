@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the translator function map from the City Folk PC port's RUUP01 symbol tables.
+r"""Build the translator function map from the City Folk PC port's RUUP01 symbol tables.
 
 The port (rob646464/city-folk-recompiled) ships config/RUUP01/symbols.txt (main.dol) and
 config/RUUP01/rels/<module>.txt (each REL, section-relative). Those are exact function starts and
