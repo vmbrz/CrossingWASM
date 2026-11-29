@@ -5,7 +5,7 @@
 #
 # Usage: powershell -ExecutionPolicy Bypass -File projects\acwii\build_all.ps1 [-Disc <image or folder>]
 #   -Disc defaults to the one disc image (.wbfs .iso .rvz .wia .ciso .gcz) or extracted folder
-#   (with sys\main.dol) in web\game.
+#   (with sys\main.dol, directly or in DATA\) in web\game.
 # -Symbols: a folder with symbols.txt and rels\ (exact function starts); defaults to the bundled
 #   projects\acwii\symbols\RUUP01 from the City Folk PC port. Pass -Symbols none to build the
 #   function map heuristically instead (make_function_map.py; less exact).
@@ -30,8 +30,9 @@ if (-not $Disc) {
     $game = Join-Path $root 'web\game'
     $found = @(Get-ChildItem -LiteralPath $game -File -ErrorAction SilentlyContinue |
         Where-Object { $_.Extension -match '^\.(wbfs|iso|rvz|wia|ciso|gcz)$' }) +
-        @(Get-ChildItem -LiteralPath $game -Recurse -Depth 2 -Filter 'main.dol' -ErrorAction SilentlyContinue |
-        ForEach-Object { $_.Directory.Parent })
+        @(@(Get-Item -LiteralPath $game) + @(Get-ChildItem -LiteralPath $game -Directory -ErrorAction SilentlyContinue) |
+        ForEach-Object { $_.FullName, (Join-Path $_.FullName 'DATA') } |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_ 'sys\main.dol') } | ForEach-Object { Get-Item -LiteralPath $_ })
     if ($found.Count -ne 1) { throw "Put exactly one RUUP01 disc image or extracted folder in web\game, or pass -Disc." }
     $Disc = $found[0].FullName
 }

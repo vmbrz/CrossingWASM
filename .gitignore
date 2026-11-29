@@ -93,3 +93,7 @@ __pycache__/
 /web/.certs/
 *.pem
 *.key
+
+# Other disc image formats
+*.wia
+*.gcz

@@ -6,9 +6,12 @@ compiles it to WebAssembly and draws it with WebGPU. You build it from your own 
 then play it in a desktop browser at 16:9 and 60 FPS.
 
 > [!IMPORTANT]
-> This repository contains no Nintendo code, assets or game data. You need your own copy of the
-> **European disc, `RUUP01`** (revision 1). The build checks the disc and stops on any other
-> version.
+> **CrossingWASM does not include or use any Nintendo assets.** This repository has no game code,
+> graphics, models, sounds, music, text or other data from the game, and no disc images. Everything
+> the game needs is read from your own copy at build time, and the built site stays on your
+> computer. You need your own **European disc, `RUUP01`** (revision 1). The build checks the disc
+> and stops on any other version. Disc images and extracted game files are blocked by
+> `.gitignore`, so they cannot be committed by accident.
 
 > [!WARNING]
 > Work in progress. Expect rendering glitches and untested areas later in the game.
