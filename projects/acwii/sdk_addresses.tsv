@@ -100,7 +100,6 @@
 801ae58c	80388914	exit	Exit_801AE58C	size-order run of 3 identical functions
 801b2de0	8038adcc	SIInit	SIInit_801b2de0	size-order run of 4 identical functions
 801b3acc	8038baa8	SISetSamplingRate	HLE_SISetSamplingRate_801b3acc	size-order run of 11 identical functions
-8055531c	-	RelProlog	StaticRProlog_RecompModInit_8055531c	MKW StaticR.rel prolog; City Folk has no StaticR
 801aade0	80385710	OS::__TimeToSystemTime	(called directly)	size-order run of 29 identical functions
 801a0620	8037b408	InsertAlarm	(called directly)	size-order run of 18; uses the alarm queue at r13-0x2160
 801a1ed8	8037ccc0	OS::SaveContext	(called directly)	size-order run of 56 identical functions
@@ -110,8 +109,6 @@
 # --- GX ---
 80044b30	8029a3b4	GXEnd	GX__End_80044b30	City Folk out-of-line GXEnd: empty, all 11 callers call GXBegin first
 80048c30	8029a04c	GXEnd	GX__End_80048c30	City Folk out-of-line GXEnd: empty, all 3 callers call GXBegin first
-800847c0	?	nw4r::lyt::detail::DrawQuad	nw4r__lyt__detail__DrawQuad_800847c0	NW4R LYT DrawQuad: City Folk LYT (May 2008) differs from MKW and was not found; the translated code draws through the GX hooks
-80084d20	?	nw4r::lyt::detail::DrawQuad	nw4r__lyt__detail__DrawQuad_80084d20	NW4R LYT DrawQuad (second overload): not found, see above
 8016b49c	80391a94	__GX::DefaultTexRegionCallback	gx_stub_8016b49c	size-order anchor (identical size 244)
 8016b590	80391b88	__GX::DefaultTlutRegionCallback	gx_stub_8016b590	size-order anchor (identical size 36)
 8016b5b4	80391bac	__GX::Shutdown	gx_stub_8016b5b4	size-order anchor (identical size 364)
@@ -445,10 +442,6 @@
 80173de0	-	GX::SetGPMetric_caseD_14	gx_stub_80173de0	switch-case label inside a GX function, not a function
 80173dec	-	GX::SetGPMetric_caseD_16	gx_stub_80173dec	switch-case label inside a GX function, not a function
 80173df8	8039a100	GX::ClearGPMetric	gx_stub_80173df8	size-order anchor (identical size 16)
-8020ff9c	-	EGG::AsyncDisplay::endRender	EGG__AsyncDisplay__endRender_HLE_8020ff9c	EGG::AsyncDisplay::endRender: MKW translation workaround for its own EGG build (fixed MKW data addresses); City Folk runs its translated EGG code
-8021b344	-	EGG::DrawGX::SetVtxState_switch	EGG__DrawGX__SetVtxState_HLE	EGG::DrawGX::SetVtxState alias: MKW translation workaround for its own EGG build (fixed MKW data addresses); City Folk runs its translated EGG code
-8021b688	-	?	EGG__DrawGX__SetVtxState_HLE	EGG::DrawGX::SetVtxState alias: MKW translation workaround for its own EGG build (fixed MKW data addresses); City Folk runs its translated EGG code
-8022e2bc	-	EGG::LightTexture::SetupTevFinish	EGG__LightTexture__SetupTevFinish_HLE_8022e2bc	EGG::LightTexture::SetupTevFinish: MKW translation workaround for its own EGG build (fixed MKW data addresses); City Folk runs its translated EGG code
 8016bd54	8039234c	__GX::InitGX	(referenced by address)	size-order anchor (identical size 2324)
 8016c7c8	80392dc0	GX::InitFifoBase	(referenced by address)	size-order anchor (identical size 140)
 8016c854	80392e4c	CPGPLinkCheck	(referenced by address)	size-order anchor (identical size 248)
@@ -1176,11 +1169,6 @@
 # --- engine and game hooks ---
 801301b4	803c8694	GKI_delay	GKI_delay_HLE_801301b4	11 of 12 neighbour sizes match (GKI_init..GKI_disable); 4th 4-byte function after GKI_shutdown as in MKW
 8013a300	803d27d4	BTM_IsDeviceUp	BTM_IsDeviceUp_HLE_8013a300	28 bytes like MKW; returns btm_cb.devcb.state (btm_cb+0x64e) == 5
-800077c8	-	StrapScene::CheckInput	StrapScene__CheckInput_Skip	MKW strap screen only
-800a35e0	-	nw4r::snd::SoundPlayer::SetVolume	SoundPlayerSetVolume_800a35e0	optional MKW music-volume setting; City Folk volume code runs translated
-801d8d30	-	NHTTPStartup	NHTTPStartup_Reentrant_HLE_801d8d30	online play is not part of the browser build (networking is compiled out)
-80218c2c	-	EGG::Decomp::decodeSZS	EGG_Decomp_decodeSZS_80218c2c	City Folk has no Yaz0 data (U8 .arc files, no Yaz0 magic in main.dol)
-80242d7c	-	EGG::TaskThread::Run	TaskThread_run_HLE_80242d7c	MKW translation workaround for its own EGG build (fixed MKW data addresses); City Folk runs its translated EGG code; revisit if a task-thread hang appears
 80015500	?	__write_console	ConsoleWrite_HLE_80015500	MSL strtoul/strtol/atoi line up at 8045956c but no __write_console-sized function follows; stays translated (logging only)
 8002001c	?	TRK stub	Stub_8002001C	neighbour sizes in City Folk TRK do not match; stays translated
 80386298	80751e58	data:RFL manager pointer	(data)	RFLiIsWorking 802b95f4: lwz r3,-0x25e8(r13)

@@ -317,14 +317,6 @@ extern "C" void DSPSendMailToDSP_8015d430(uint32_t mail)
 }
 PPC_NATIVE_OVERRIDE_VOID(8015D430, DSPSendMailToDSP_8015d430, (uint32_t mail), (mail));
 
-extern "C" void SoundPlayerSetVolume_800a35e0(uint32_t soundPlayer, float volume)
-{
-    MusicAttenuation::SetSoundPlayerVolume(soundPlayer, volume);
-}
-
-PPC_NATIVE_OVERRIDE_VOID(800A35E0, SoundPlayerSetVolume_800a35e0,
-              (uint32_t soundPlayer, float volume), (soundPlayer, volume));
-
 extern "C" uint32_t DSPCheckMailToDSP_8015d3fc()
 {
     return AxDspHle::CheckMailToDSP();

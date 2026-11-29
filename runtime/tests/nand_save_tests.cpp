@@ -48,7 +48,7 @@ int main() {
     const auto root = fs::temp_directory_path() / ("wiicomp-save-scenarios-" +
         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     try {
-        const auto save = root / "title/00010004/524d4350/data/rksys.dat";
+        const auto save = root / "title/00010004/524d4350/data/rvforest.dat";
         const auto shadow = fs::path(save.native() + fs::path(".nandsafe.tmp").native());
         // Save inspection must leave unrelated NAND data alone. Settings
         // initialization is covered separately by nand_settings_tests.
@@ -104,7 +104,7 @@ int main() {
         Require(RuntimeNandSave::CheckRead(save, 1) == ReadAction::Missing, "Two blank files may use first-save recovery");
         fs::remove(shadow);
 
-        for (const char* name : {"rksys.dat.bak", "rksys.dat.backup", "rksys.dat2", "banner.bin", "setting.txt"}) {
+        for (const char* name : {"rvforest.dat.bak", "rvforest.dat.backup", "rvforest.dat2", "banner.bin", "setting.txt"}) {
             const auto unrelated = save.parent_path() / name;
             Write(unrelated, std::string(4096, '\0'));
             Require(RuntimeNandSave::CheckRead(unrelated, 1) == ReadAction::Proceed, "Do not classify backups or unrelated files as missing saves");

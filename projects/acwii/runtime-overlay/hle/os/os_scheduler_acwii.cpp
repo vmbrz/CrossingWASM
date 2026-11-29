@@ -30,10 +30,7 @@ bool SchedulerFiberMustKeepScheduling() {
 }
 }  // namespace
 
-extern "C" void AcwiiWatchScnRoot();  // diagnostic (os_debug_acwii.cpp)
-
 extern "C" void SelectThread_801a9c08(CpuContext* ctx) {
-    AcwiiWatchScnRoot();
     for (;;) {
         SelectThreadOnce_acwii(ctx);
         if (!SchedulerFiberMustKeepScheduling()) return;

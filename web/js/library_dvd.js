@@ -26,8 +26,7 @@
 //   mkwDiscManifestUrl  disc manifest URL, resolved against the page (default 'disc-manifest.json')
 //   mkwDiscBaseUrl      disc tree URL; default: the manifest's "root" resolved against the
 //                       manifest URL ('disc/' next to it)
-//   mkwProduct          {id: 'WiiCompiled' | 'RetroRewind', modRoot: 'mods/RetroRewind6'};
-//                       modRoot (page-relative) enables the mod mount
+//   mkwProduct          {id, modRoot}; modRoot (page-relative, optional) enables the mod mount
 //   mkwModManifestUrl   mod manifest URL (default modRoot + '-manifest.json')
 //   mkwModBaseUrl       mod tree URL (default: that manifest's "root", i.e. modRoot + '/')
 //   mkwDiscRetries      attempts per request for network errors / 5xx (default 4)

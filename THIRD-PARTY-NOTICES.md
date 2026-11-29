@@ -61,23 +61,6 @@ SHA-256 hashes for the WiiConnect24 bootstrap tree:
 Dolphin was also used extensively as a behavioural reference during development of this project's
 hardware and IOS high-level implementations.
 
-### Dolphin Emulator Riivolution code - GPL-2.0-or-later
-
-Copyright (c) 2021 Dolphin Emulator Project.
-The runtime's Riivolution patch handling is a port of Dolphin's
-`Source/Core/DiscIO/RiivolutionParser.{h,cpp}` and the external-path resolution rules of
-`Source/Core/DiscIO/RiivolutionPatcher.cpp`, adapted in
-`runtime/include/hle/riivolution_contract.h` and `runtime/src/hle/storage/riivolution.cpp`
-(both marked `SPDX-License-Identifier: GPL-2.0-or-later`).
-Source: <https://github.com/dolphin-emu/dolphin>
-
-### pugixml - MIT
-
-Copyright (c) 2006-2025 Arseny Kapoulkine.
-The Riivolution XML reader uses pugixml 1.15, vendored in
-`runtime/third_party/pugixml` from commit `ee86beb30e4973f5feffe3ce63bfa4fbadf72f38`.
-Source and license: <https://github.com/zeux/pugixml>
-
 ### Crypto++ 8.9.0 - Boost Software License 1.0 / public domain
 
 Copyright (c) 1995-2019 Wei Dai and contributors.

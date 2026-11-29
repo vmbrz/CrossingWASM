@@ -1,5 +1,5 @@
 // Streamed read-only trees for the WebAssembly build (implementation:
-// runtime/src/hle/storage/web_disc.cpp, JS side: web/js/library_mkw_dvd.js).
+// runtime/src/hle/storage/web_disc.cpp, JS side: web/js/library_dvd.js).
 //
 // On the web there is no host filesystem holding the extracted disc or a mod pack. The operator
 // publishes each tree next to the page with a build-time manifest
@@ -7,9 +7,8 @@
 // (a "mount"); nothing exists there in the Emscripten FS:
 //   * Mount::Disc  "/disc"         the extracted DATA partition (`sys/`, `files/`), manifest
 //                                  `disc-manifest.json`;
-//   * Mount::Mod   "/mods/<name>"  the product's mod pack (Retro Rewind: `RetroRewind6/`) when the
-//                                  page sets Module.mkwProduct.modRoot (e.g. 'mods/RetroRewind6',
-//                                  manifest 'mods/RetroRewind6-manifest.json').
+//   * Mount::Mod   "/mods/<name>"  an optional extra file tree when the page sets
+//                                  Module.mkwProduct.modRoot (unused by CrossingWASM).
 // Directory queries are answered from the manifest; reads become HTTP Range requests, awaited
 // through JSPI, behind one shared in-memory LRU cache of fixed-size blocks. Each manifest is
 // fetched lazily on the first query that touches its mount.
@@ -67,7 +66,7 @@ bool EnsureLoaded(Mount mount, std::string* error = nullptr);
 const std::string& BaseUrl(Mount mount);
 
 // Manifest queries on mount-relative paths ("" is the root). Lookups are exact first, then
-// ASCII case-insensitive (the guest's and Riivolution's own lookups are case-insensitive).
+// ASCII case-insensitive (the guest's own lookups are case-insensitive).
 std::optional<uint64_t> FileSize(Mount mount, const std::string& relPath);
 bool IsDirectory(Mount mount, const std::string& relPath);
 

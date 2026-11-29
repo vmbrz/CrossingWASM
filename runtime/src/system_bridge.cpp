@@ -505,16 +505,13 @@ void SystemBridge::SeedLowMemDefaults(const Memory::Config& config) {
     constexpr uint32_t kIosReservedSize = 0x20000u;
 
     // The boot code exposes the current disc ID in low memory before DVDInit.
-    // Retro Rewind reads the region byte directly from here while building its
-    // Retro-WFC payload URL, and OSGetAppGamename reads the app code mirrors
-    // at 0x80003180/0x80003194 while building NAS auth fields.
+    // OSGetAppGamename reads the app code mirrors at 0x80003180/0x80003194.
     entries.push_back({0x80000000u, 0x524D4350u, "Disc game code"}); // RMCP
     entries.push_back({0x80000004u, 0x30310100u, "Disc maker/id"});  // 01 + disc 1
     entries.push_back({0x80003180u, 0x524D4350u, "OS app game code"}); // RMCP
     entries.push_back({0x80003194u, 0x524D4350u, "OS app gamename"});  // RMCP
-    if (RuntimeProduct::IsRetroRewind()) {
-        entries.push_back({0x800017D8u, 0x00000001u, "Retro Rewind recomp runtime marker", true});
-    }
+    // OSGetAppType reads 0x80003184 (0x80 = disc); City Folk's WiiConnect24 tasks check it.
+    entries.push_back({0x80003184u, 0x80000000u, "OS app type: disc"});
 
     for (const auto& reservation : RecompMod::MemoryReservations()) {
         if (reservation.start >= kMem1ArenaLoDefault &&

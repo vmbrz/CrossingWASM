@@ -38,8 +38,8 @@ inline Contents InspectFile(const std::filesystem::path& path) {
 // No probe writes, removes, or repairs data, and backups are not save aliases.
 inline ReadAction CheckRead(const std::filesystem::path& path, int mode) {
     const auto name = path.filename();
-    const bool isMain = name == "rksys.dat";
-    if (mode != 1 || (!isMain && name != "rksys.dat.nandsafe.tmp")) return ReadAction::Proceed;
+    const bool isMain = name == "rvforest.dat";
+    if (mode != 1 || (!isMain && name != "rvforest.dat.nandsafe.tmp")) return ReadAction::Proceed;
     const auto contents = InspectFile(path);
     if (contents == Contents::Error) return ReadAction::Error;
     if (contents == Contents::Nonzero) return ReadAction::Proceed;

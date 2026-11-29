@@ -59,7 +59,7 @@
 #include "abi_bridge.h"
 #include "guest_flat_memory.h"
 #if defined(__EMSCRIPTEN__)
-// [web] web/js/library_mkw_host.js: shows a fatal report in the page's error overlay.
+// [web] web/js/library_host.js: shows a fatal report in the page's error overlay.
 extern "C" void mkw_host_report_fatal(const char* message);
 #include "web_input.h"
 #endif
@@ -69,7 +69,6 @@ extern "C" void mkw_host_report_fatal(const char* message);
 #include "ppc_runtime.h"
 #include "aurora_events.h"
 #include "wii_remote_input.h"
-#include "discord_presence.h"
 #include "fiber_manager.h"
 #include "hle_stubs.h"
 #include "runtime_config.h"
@@ -232,7 +231,7 @@ const std::filesystem::path& GetRunLogDirectory() {
         const auto secs = std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch()).count();
 
         std::ostringstream name;
-        name << (RuntimeProduct::IsRetroRewind() ? "retro_rewind" : "base")
+        name << "game"
              << "_" << secs << "_pid" << pid;
         const std::filesystem::path directory = logRoot / name.str();
         std::filesystem::create_directories(directory, ec);
@@ -1363,9 +1362,6 @@ int RuntimeMain(int argc, char** argv) {
             throw std::invalid_argument("The game runtime does not accept command-line options; use Config.toml through the installed host.");
         }
         RuntimeConfigFile::LogLoadedConfig();
-        if (RuntimeConfigFile::DiscordPresenceEnabled()) {
-            DiscordPresence::Initialize(RuntimeConfigFile::DiscordClientId(), "Mario Kart Wii");
-        }
         SystemBridge::Initialize();
         TranslatedFunctionRegistry::Finalize();
 
@@ -1525,7 +1521,6 @@ int RuntimeMain(int argc, char** argv) {
         Fiber::GuestFiberManager::Shutdown();
         WindowPlacementPersistence::Flush(true);
         aurora_shutdown();
-        DiscordPresence::Shutdown();
         SetRuntimeExitCodeImpl(0);
         ShutdownProcessTranscript();
         return 0;
@@ -1543,7 +1538,6 @@ int RuntimeMain(int argc, char** argv) {
         Fiber::GuestFiberManager::Shutdown();
         WindowPlacementPersistence::Flush(true);
         aurora_shutdown();
-        DiscordPresence::Shutdown();
         ShutdownProcessTranscript();
         return 1;
     } catch (const std::exception& ex) {
@@ -1555,7 +1549,6 @@ int RuntimeMain(int argc, char** argv) {
         Fiber::GuestFiberManager::Shutdown();
         WindowPlacementPersistence::Flush(true);
         aurora_shutdown();
-        DiscordPresence::Shutdown();
         ShutdownProcessTranscript();
         return 1;
     }

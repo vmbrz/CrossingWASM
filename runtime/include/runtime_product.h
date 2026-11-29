@@ -6,7 +6,6 @@ namespace RuntimeProduct {
 
 enum class Kind {
     BaseGame,
-    RetroRewind,
 };
 
 struct Descriptor {
@@ -18,9 +17,5 @@ struct Descriptor {
 // this selection out of target-wide preprocessor definitions lets the native
 // runtime be compiled once and shared by every product.
 const Descriptor& Active() noexcept;
-
-inline bool IsRetroRewind() noexcept {
-    return Active().kind == Kind::RetroRewind;
-}
 
 } // namespace RuntimeProduct

@@ -432,8 +432,7 @@ GuestFlat::Backing ClassifyBacking(uint32_t baseAddress) {
     }
 
     // NDEV-sized MEM2: physical (0x10000000), cached (0x90000000),
-    // uncached (0xD0000000). Mario Kart Wii detects this configuration and
-    // creates its original EGGRootDebug expansion heap.
+    // uncached (0xD0000000).
     if ((baseAddress >= Memory::kMem2PhysicalBase &&
          baseAddress < Memory::kMem2PhysicalEnd) ||
         (baseAddress >= Memory::kMem2CachedBase &&
@@ -534,11 +533,10 @@ Memory::Config Memory::Config::WiiDefaults() {
         .sizeBytes = Memory::kMem2Size,
     });
 
-    // Kamek module overlay: 2 MiB above MEM1, which the game believes ends at 0x81800000, so this
-    // costs no arena space (unlike the old in-arena reservation that shrank the race scene heaps).
-    // Base must stay within +/-32 MiB of every DOL/StaticR hook site for Kamek Rel24 branches to encode.
+    // REL overlay above MEM1 (the game believes MEM1 ends at 0x81800000): City Folk's RELs are
+    // linked here at fixed addresses (projects/acwii/link_rels.py), so it costs no arena space.
     config.regions.push_back(RegionConfig{
-        .name = "MEM1_KAMEK_OVERLAY",
+        .name = "MEM1_REL_OVERLAY",
         .baseAddress = 0x81800000,
         .sizeBytes = 0x200000,
     });

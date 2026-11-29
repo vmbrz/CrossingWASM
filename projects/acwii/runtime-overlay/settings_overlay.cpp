@@ -67,7 +67,6 @@ int g_appliedVersion = -1;
 bool g_showFps = false;
 
 uint64_t g_presentedFrame = 0;
-std::atomic_bool g_strapInputAccepted = true;  // City Folk draws its own wrist-strap screen
 std::atomic_uint64_t g_startupDismissFrame = 0;
 std::atomic_bool g_bootShadersReady = false;
 bool g_bootShaderNotice = false;
@@ -200,13 +199,8 @@ void Draw() noexcept {
 }
 
 bool StartupScreenVisible() noexcept {
-    return !g_strapInputAccepted.load(std::memory_order_acquire) ||
-           !g_bootShadersReady.load(std::memory_order_acquire) ||
+    return !g_bootShadersReady.load(std::memory_order_acquire) ||
            g_presentedFrame < g_startupDismissFrame.load(std::memory_order_relaxed);
-}
-
-void NotifyStrapInputAccepted() noexcept {
-    g_strapInputAccepted.store(true, std::memory_order_release);
 }
 
 void AdvancePresentedFrame() noexcept { ++g_presentedFrame; }

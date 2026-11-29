@@ -124,15 +124,6 @@ endif()
 # consume this one definition.
 set(MKW_CRYPTOPP_INTERFACE_DEFINITIONS CRYPTOPP_DISABLE_ASM CRYPTOPP_NO_GLOBAL_BYTE)
 
-# Riivolution XML is parsed with pugixml, matching the parser used by Dolphin.
-# The four upstream files from v1.15 (ee86beb30e4973f5feffe3ce63bfa4fbadf72f38)
-# are vendored so builds remain usable with FETCHCONTENT_FULLY_DISCONNECTED.
-add_library(mkw_pugixml STATIC third_party/pugixml/pugixml.cpp)
-add_library(mkw::pugixml ALIAS mkw_pugixml)
-target_include_directories(mkw_pugixml PUBLIC third_party/pugixml)
-target_compile_features(mkw_pugixml PUBLIC cxx_std_17)
-set_target_properties(mkw_pugixml PROPERTIES UNITY_BUILD OFF)
-
 # Runtime configuration is real TOML, parsed by toml11 rather than a project-
 # specific line parser. Keep it header-only and vendored so disconnected release
 # builds have exactly the same parser as developer builds.
@@ -363,8 +354,7 @@ if(MKW_PLATFORM_WEB)
     list(REMOVE_ITEM SOURCES
         "${CMAKE_CURRENT_LIST_DIR}/src/guest_flat_memory.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/src/guest_flat_memory_macos.cpp"
-        "${CMAKE_CURRENT_LIST_DIR}/src/hle/net/network_ssl.cpp"
-        "${CMAKE_CURRENT_LIST_DIR}/src/discord_presence.cpp")
+        "${CMAKE_CURRENT_LIST_DIR}/src/hle/net/network_ssl.cpp")
 else()
     list(REMOVE_ITEM SOURCES "${CMAKE_CURRENT_LIST_DIR}/src/guest_flat_memory_wasm.cpp")
     list(FILTER SOURCES EXCLUDE REGEX "/src/platform/web/")
@@ -386,12 +376,11 @@ else()
 endif()
 set(MKW_PLATFORM_SOURCE "${CMAKE_CURRENT_LIST_DIR}/src/platform/host_platform.cpp")
 set(MKW_BASE_PRODUCT_SOURCE "${CMAKE_CURRENT_LIST_DIR}/src/product/base_product.cpp")
-set(MKW_RETRO_REWIND_PRODUCT_SOURCE "${CMAKE_CURRENT_LIST_DIR}/src/product/retro_rewind_product.cpp")
 # The host ISA guard is the one translation unit that must not receive the
 # x86-64-v3 flags, so it gets its own object library instead of riding along in
 # mkw_runtime_common. See cmake/PublicProducts.cmake and the file's own header.
 set(MKW_CPU_BASELINE_SOURCE "${CMAKE_CURRENT_LIST_DIR}/src/host_cpu_baseline.cpp")
-list(REMOVE_ITEM SOURCES ${MKW_BASE_PRODUCT_SOURCE} ${MKW_RETRO_REWIND_PRODUCT_SOURCE}
+list(REMOVE_ITEM SOURCES ${MKW_BASE_PRODUCT_SOURCE}
      ${MKW_CPU_BASELINE_SOURCE} ${MKW_PLATFORM_SOURCE})
 
 if(NOT MKW_PLATFORM_WEB)
@@ -399,8 +388,7 @@ if(NOT MKW_PLATFORM_WEB)
 endif()
 
 # The translator emits the complete, content-addressed source graph. Consuming
-# this one manifest keeps configure independent of the 28k generated function
-# files and of optional Retro Rewind artifacts such as code.map.
+# this one manifest keeps configure independent of the generated function files.
 if(MKW_BUILD_PRODUCTS)
     set(MKW_TRANSLATED_SHARD_MANIFEST
         "${CMAKE_CURRENT_LIST_DIR}/../generated/build_shards/shards.cmake"
@@ -417,11 +405,7 @@ if(MKW_BUILD_PRODUCTS)
             "Run Translator.Cli emit-build-shards first; see translator/README.md.")
     endif()
     include("${MKW_TRANSLATED_SHARD_MANIFEST}")
-    set(MKW_HAVE_RETRO_REWIND ${MKW_HAVE_RETRO_REWIND_SHARDS})
-    message(STATUS
-        "Translator graph: ${MKW_SHARED_BASE_FUNCTION_COUNT}/${MKW_BASE_FUNCTION_COUNT} base functions shared; "
-        "${MKW_PROFILE_SENSITIVE_CALLER_COUNT} profile-sensitive callers; "
-        "${MKW_RETRO_REWIND_FUNCTION_COUNT} Retro Rewind functions")
+    message(STATUS "Translator graph: ${MKW_BASE_FUNCTION_COUNT} translated functions")
 
     set(MKW_RUNTIME_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}")
     include("${CMAKE_CURRENT_LIST_DIR}/cmake/PublicProducts.cmake")
@@ -444,7 +428,7 @@ else()
         target_compile_definitions(mkw_macos_native_compile PRIVATE SDL_MAIN_HANDLED TARGET_PC)
         target_link_libraries(mkw_macos_native_compile PRIVATE
             aurora::gx aurora::pad aurora::si aurora::vi aurora::mtx
-            mkw::pugixml mkw::toml11 mkw::cryptopp mkw::mbedtls)
+            mkw::toml11 mkw::cryptopp mkw::mbedtls)
         if(MKW_PLATFORM_MACOS_X86_64)
             target_link_libraries(mkw_macos_native_compile PRIVATE mkw::libco)
             target_compile_options(mkw_macos_native_compile PRIVATE
@@ -471,7 +455,7 @@ else()
         target_compile_options(mkw_web_runtime_compile PRIVATE ${MKW_WEB_SIMD_FLAGS} -O2 -w)
         target_link_libraries(mkw_web_runtime_compile PRIVATE
             aurora::gx aurora::pad aurora::si aurora::vi aurora::mtx
-            mkw_platform mkw::pugixml mkw::toml11 mkw::cryptopp)
+            mkw_platform mkw::toml11 mkw::cryptopp)
         set_target_properties(mkw_web_runtime_compile PROPERTIES UNITY_BUILD OFF)
     endif()
     add_custom_target(mkw_platform_paths_check DEPENDS mkw_platform)

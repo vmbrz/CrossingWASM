@@ -1,6 +1,6 @@
 #pragma once
 
-// [web] Browser input glue (runtime/src/platform/web/web_input.cpp, web/js/library_mkw_input.js):
+// [web] Browser input glue (runtime/src/platform/web/web_input.cpp, web/js/library_input.js):
 // the default keyboard layout on port 1 (web_input_layout.h), keyboard + gamepad merging, and a
 // cheap per-port snapshot of exactly what the game's PADRead returned, which the page's Controls
 // panel / input debug view reads (Module.mkwInput). Nothing here runs guest code; the JS side

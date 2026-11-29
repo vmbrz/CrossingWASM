@@ -1,157 +1,43 @@
-/* City Folk launch screen: an animated day-in-town scene behind a warm glass panel.
+/* Launch screen: plain black page with a square black panel, styled like the Settings menu.
    Loaded after web/site/style.css; only restyles the loader (#loader), which the page hides when
-   the game starts. All artwork is plain CSS shapes. Motion stops under prefers-reduced-motion. */
+   the game starts. */
 
-#loader {
-  background: #3aa0d8 url("acwii-bg.webp") center / cover no-repeat;
-  overflow: hidden;
-}
-/* The background picture replaces the drawn sky, sun, clouds and hills; leaves and sparkles stay. */
-.acwii-sun, .acwii-cloud, .acwii-hill { display: none; }
-@keyframes acwii-sky { from { background-position: 0 0; } to { background-position: 0 100%; } }
-
-.acwii-scene { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-
-/* Sun with a slow pulsing glow */
-.acwii-sun {
-  position: absolute; top: 9%; right: 12%; width: 120px; height: 120px; border-radius: 50%;
-  background: radial-gradient(circle at 40% 40%, #fff7c2, #ffd23f 55%, #ffb21f 100%);
-  box-shadow: 0 0 60px 20px rgba(255, 214, 80, 0.55);
-  animation: acwii-glow 5s ease-in-out infinite alternate;
-}
-@keyframes acwii-glow { to { box-shadow: 0 0 90px 36px rgba(255, 214, 80, 0.75); transform: scale(1.05); } }
-
-/* Drifting clouds: three puffs per cloud from one element and two pseudo-elements */
-.acwii-cloud {
-  position: absolute; width: 140px; height: 44px; border-radius: 44px; background: #fff;
-  opacity: 0.92; animation: acwii-drift linear infinite;
-}
-.acwii-cloud::before, .acwii-cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
-.acwii-cloud::before { width: 64px; height: 64px; left: 22px; top: -30px; }
-.acwii-cloud::after { width: 48px; height: 48px; left: 70px; top: -20px; }
-.acwii-cloud:nth-child(2) { top: 12%; animation-duration: 70s; animation-delay: -10s; }
-.acwii-cloud:nth-child(3) { top: 22%; animation-duration: 95s; animation-delay: -50s; transform: scale(0.7); }
-.acwii-cloud:nth-child(4) { top: 6%; animation-duration: 120s; animation-delay: -80s; transform: scale(1.3); }
-.acwii-cloud:nth-child(5) { top: 30%; animation-duration: 85s; animation-delay: -30s; transform: scale(0.55); opacity: 0.8; }
-@keyframes acwii-drift { from { left: -220px; } to { left: 110%; } }
-
-/* Rolling hills */
-.acwii-hill { position: absolute; left: -10%; right: -10%; border-radius: 50% 50% 0 0; }
-.acwii-hill.back { bottom: -18%; height: 42%; background: linear-gradient(#7fd36b, #55b84a); }
-.acwii-hill.front { bottom: -26%; height: 40%; left: -30%; right: 20%; background: linear-gradient(#5cc25a, #389d3f); }
-.acwii-hill.side { bottom: -24%; height: 36%; left: 45%; right: -25%; background: linear-gradient(#69c95f, #43a845); }
-
-/* Falling leaves in warm colours, each with its own path and timing */
-.acwii-leaf {
-  position: absolute; top: -40px; width: 18px; height: 12px; border-radius: 0 100% 0 100%;
-  background: #ff8a3d; animation: acwii-fall linear infinite; opacity: 0.95;
-}
-.acwii-leaf:nth-of-type(3n) { background: #ffcf3d; }
-.acwii-leaf:nth-of-type(3n+1) { background: #ff5f6d; }
-.acwii-leaf:nth-of-type(4n) { background: #7ed957; }
-.acwii-leaf:nth-of-type(1) { left: 6%; animation-duration: 11s; animation-delay: -2s; }
-.acwii-leaf:nth-of-type(2) { left: 15%; animation-duration: 14s; animation-delay: -7s; }
-.acwii-leaf:nth-of-type(3) { left: 24%; animation-duration: 10s; animation-delay: -4s; }
-.acwii-leaf:nth-of-type(4) { left: 33%; animation-duration: 16s; animation-delay: -11s; }
-.acwii-leaf:nth-of-type(5) { left: 44%; animation-duration: 12s; animation-delay: -1s; }
-.acwii-leaf:nth-of-type(6) { left: 55%; animation-duration: 15s; animation-delay: -9s; }
-.acwii-leaf:nth-of-type(7) { left: 63%; animation-duration: 11s; animation-delay: -5s; }
-.acwii-leaf:nth-of-type(8) { left: 72%; animation-duration: 13s; animation-delay: -12s; }
-.acwii-leaf:nth-of-type(9) { left: 81%; animation-duration: 10s; animation-delay: -3s; }
-.acwii-leaf:nth-of-type(10) { left: 90%; animation-duration: 17s; animation-delay: -8s; }
-.acwii-leaf:nth-of-type(11) { left: 39%; animation-duration: 19s; animation-delay: -14s; }
-.acwii-leaf:nth-of-type(12) { left: 96%; animation-duration: 12s; animation-delay: -6s; }
-@keyframes acwii-fall {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  25% { transform: translate(40px, 28vh) rotate(120deg); }
-  50% { transform: translate(-20px, 55vh) rotate(220deg); }
-  75% { transform: translate(35px, 80vh) rotate(320deg); }
-  100% { transform: translate(0, 110vh) rotate(420deg); }
-}
-
-/* Twinkling sparkles */
-.acwii-spark {
-  position: absolute; width: 10px; height: 10px; background: #fff;
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  animation: acwii-twinkle 2.8s ease-in-out infinite;
-}
-.acwii-spark:nth-of-type(1) { top: 18%; left: 20%; animation-delay: 0s; }
-.acwii-spark:nth-of-type(2) { top: 40%; left: 10%; animation-delay: 0.7s; }
-.acwii-spark:nth-of-type(3) { top: 30%; left: 78%; animation-delay: 1.3s; }
-.acwii-spark:nth-of-type(4) { top: 55%; left: 88%; animation-delay: 2s; }
-.acwii-spark:nth-of-type(5) { top: 12%; left: 52%; animation-delay: 1s; }
-.acwii-spark:nth-of-type(6) { top: 62%; left: 26%; animation-delay: 1.7s; }
-@keyframes acwii-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
-
-/* The panel: warm glass with a slowly rotating rainbow rim, entering with a bounce */
+html, body, #loader { background: #000; }
 #loader .panel {
-  position: relative; z-index: 1;
-  color: #2b2118;
-  border: 5px solid transparent; border-radius: 26px;
-  background:
-    linear-gradient(rgba(255, 250, 238, 0.96), rgba(255, 250, 238, 0.96)) padding-box,
-    conic-gradient(from var(--acwii-angle), #ff5f6d, #ffc371, #7ed957, #4fc3f7, #b388ff, #ff5f6d) border-box;
-  box-shadow: 0 24px 60px rgba(60, 40, 10, 0.28);
-  animation: acwii-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both, acwii-rim 6s linear infinite;
+  background: #000; color: #e6e6e6; border: 1px solid #2b2b2b; border-radius: 0;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .6); padding: 22px 26px;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-@property --acwii-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-@keyframes acwii-rim { to { --acwii-angle: 360deg; } }
-@keyframes acwii-pop { from { opacity: 0; transform: translateY(40px) scale(0.85); } to { opacity: 1; transform: none; } }
-
+#loader .panel::before, #loader .panel::after { display: none !important; }
 #loader h1 {
-  font-size: 2.3rem; line-height: 1.15; font-weight: 800;
-  background: linear-gradient(90deg, #c2261a, #b45309, #15803d, #0369a1, #7e22ce, #c2261a);
-  background-size: 300% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  margin: 0 0 6px; padding-bottom: 10px; border-bottom: 1px solid #2b2b2b;
+  font-size: 20px; font-weight: 600; letter-spacing: .02em; color: #fff;
 }
 #loader h1::before {
-  content: "Wii \00B7  RUUP01"; display: block; width: max-content; margin-bottom: 8px;
-  padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em;
-  background: #2f9e44; color: #fff; -webkit-text-fill-color: #fff;
+  content: "Wii · RUUP01"; display: block; margin-bottom: 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #8c8c8c;
 }
-@keyframes acwii-shimmer { to { background-position: 300% 0; } }
-@keyframes acwii-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+#loader .tagline, #loader .status, #loader .hint, #loader .checks .detail { color: #8c8c8c; }
+#loader .tagline { font-size: 13.5px; }
+#loader .status, #loader .hint { font-size: 12.5px; }
+#loader .checks li { font-size: 13.5px; }
+#loader .checks .ok .mark { color: #e6e6e6; }
+#loader .checks .fail .mark { color: #ff6b6b; }
+#loader .notice { border-radius: 0; }
+#loader .linklike { color: #8c8c8c; }
+#loader .linklike:hover, #loader .linklike:focus-visible { color: #fff; }
 
-#loader .tagline, #loader .status, #loader .hint, #loader .checks .detail { color: #5a4632; }
-#loader .checks .ok .mark { color: #15803d; }
-#loader .checks .fail .mark { color: #c62828; }
-#loader .linklike { color: #5a4632; }
-#loader .linklike:hover, #loader .linklike:focus-visible { color: #2b2118; }
+#loader .bar { height: 4px; border-radius: 0; background: #1c1c1c; box-shadow: none; }
+#loader .bar-fill { border-radius: 0; background: #e6e6e6; }
 
-/* Candy-striped progress bar */
-#loader .bar { height: 14px; border-radius: 999px; background: #f1e3c8; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.12); }
-#loader .bar-fill {
-  border-radius: 999px;
-  background: repeating-linear-gradient(45deg, #34c759 0 12px, #7ee08a 12px 24px);
-  background-size: 34px 34px; animation: acwii-stripes 0.8s linear infinite;
-}
-@keyframes acwii-stripes { to { background-position: 34px 0; } }
-
-/* Start button: glossy pill with a light sweep and a breathing glow */
 #loader .primary {
-  position: relative; overflow: hidden; width: 100%;
-  padding: 14px 20px; border: 0; border-radius: 999px;
-  font-size: 1.15rem; font-weight: 800; letter-spacing: 0.02em; color: #fff;
-  background: linear-gradient(180deg, #4ade80, #16a34a);
-  box-shadow: 0 6px 0 #11803a, 0 10px 24px rgba(22, 163, 74, 0.45);
-  animation: acwii-breathe 2.4s ease-in-out infinite;
-  transition: transform 0.12s, box-shadow 0.12s;
+  width: 100%; padding: 10px 16px; border: 1px solid #e6e6e6; border-radius: 0;
+  background: #e6e6e6; color: #000; box-shadow: none;
+  font: 600 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .02em; cursor: pointer;
 }
-#loader .primary::after {
-  content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-  animation: acwii-sweep 2.6s ease-in-out infinite;
-}
-#loader .primary:hover { filter: brightness(1.06); transform: translateY(-2px); }
-#loader .primary:active { transform: translateY(4px); box-shadow: 0 2px 0 #11803a, 0 4px 12px rgba(22, 163, 74, 0.45); }
-#loader .primary:focus-visible { outline: 3px solid #0b5bd3; outline-offset: 3px; }
-@keyframes acwii-breathe { 50% { box-shadow: 0 6px 0 #11803a, 0 10px 36px rgba(22, 163, 74, 0.75); } }
-@keyframes acwii-sweep { 0% { left: -60%; } 60%, 100% { left: 130%; } }
-
-@media (prefers-reduced-motion: reduce) {
-  #loader, #loader *, #loader *::before, #loader *::after { animation: none !important; transition: none !important; }
-  .acwii-leaf, .acwii-spark { display: none; }
-}
+#loader .primary:hover { background: #fff; border-color: #fff; }
+#loader .primary:active { background: #cfcfcf; }
+#loader .primary:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
 
 /* Controls and Settings panels: square, fully black, compact (the F10 bar's layout without the blue) */
 #controls, #settings { background: rgba(0, 0, 0, .72); backdrop-filter: none; }

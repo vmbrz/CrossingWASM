@@ -119,10 +119,8 @@ extern "C" bool AcwiiEmulatedKpadSample(uint32_t chan, WiiRemoteInput::KpadSampl
 }
 
 // After KPADRead filled entry 0: point it at the mouse (port 1, emulated remote only).
-extern "C" void AcwiiWatchScnRoot();  // diagnostic (os_debug_acwii.cpp)
 
 extern "C" void AcwiiWritePointer(uint32_t chan, uint32_t status, int32_t valid) {
-    if (chan == 0) AcwiiWatchScnRoot();
     if (chan != 0 || valid <= 0 || RealRemote(chan)) return;
     float pos[2];
     if (!MousePointer(pos)) {

@@ -1,6 +1,6 @@
 // WebAssembly streamed trees (disc + mod pack): manifest-driven directory queries and
 // JSPI-awaited HTTP Range reads behind a shared LRU block cache. See
-// runtime/include/hle/web_disc.h for the contract and web/js/library_mkw_dvd.js for the JS
+// runtime/include/hle/web_disc.h for the contract and web/js/library_dvd.js for the JS
 // imports. Native builds compile this file to nothing.
 #ifdef __EMSCRIPTEN__
 
@@ -18,7 +18,7 @@
 #include <utility>
 
 extern "C" {
-// Imports from web/js/library_mkw_dvd.js; `mount` is a WebDisc::Mount value.
+// Imports from web/js/library_dvd.js; `mount` is a WebDisc::Mount value.
 //
 // JSPI-suspending. Fetches the mount's manifest and returns a malloc'd, NUL-terminated listing
 // the caller frees: "MKWDISC\t1\t<base URL>\n" then "F\t<size>\t<path>\n" / "D\t<path>\n"
@@ -30,8 +30,8 @@ char* mkw_dvd_load_manifest(int mount);
 // response.
 int32_t mkw_dvd_read(int mount, const char* relPath, double offset, uint32_t length,
                      uint8_t* dest);
-// Synchronous. The page's mod mount name (last segment of Module.mkwProduct.modRoot, e.g.
-// "RetroRewind6") as a malloc'd string the caller frees, or null when there is none.
+// Synchronous. The page's mod mount name (last segment of Module.mkwProduct.modRoot) as a
+// malloc'd string the caller frees, or null when there is none.
 char* mkw_dvd_mod_mount_name(void);
 }
 

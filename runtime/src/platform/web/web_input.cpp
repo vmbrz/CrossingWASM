@@ -7,7 +7,7 @@
 //     (aurora PADSetDefaultKeyBindings / PADSetKeyboardMergesController), so the keyboard works
 //     with no setup and a gamepad on port 1 does not need a setting change;
 //   * keeps a 64-byte snapshot of the statuses the game received, which the page reads straight
-//     out of wasm memory (web/js/library_mkw_input.js) for its input debug view;
+//     out of wasm memory (web/js/library_input.js) for its input debug view;
 //   * merges the page's on-screen touch controls (web/site/touch.js) into port 1: the page writes
 //     the held buttons and stick positions into a small block of wasm memory (TouchState) and
 //     ApplyTouch reads it on every PADRead;
@@ -32,7 +32,7 @@
 #include <vector>
 
 extern "C" {
-// web/js/library_mkw_input.js
+// web/js/library_input.js
 void mkw_input_attach(void* state, uint32_t size, void* touch);
 void mkw_input_describe(const char* json);
 }
@@ -40,7 +40,7 @@ void mkw_input_describe(const char* json);
 namespace WebInput {
 namespace {
 
-// Read by library_mkw_input.js (MkwInput.decode): keep the layout in sync with it.
+// Read by library_input.js (MkwInput.decode): keep the layout in sync with it.
 struct PortState {
     uint16_t button;
     int8_t stickX;
@@ -65,7 +65,7 @@ struct State {
 };
 static_assert(sizeof(State) == 16 + 12 * PAD_CHANMAX);
 
-// Written by the page (library_mkw_input.js MkwInput.setTouch), read by ApplyTouch: keep the
+// Written by the page (library_input.js MkwInput.setTouch), read by ApplyTouch: keep the
 // layout in sync with it.
 struct TouchState {
     uint32_t active;   // nonzero while the on-screen controls are shown

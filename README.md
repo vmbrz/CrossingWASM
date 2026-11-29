@@ -91,8 +91,7 @@ Saving is currently **not** supported, however this will change in a later build
 - `aurora-main/` draws the game's GX graphics with WebGPU.
 - `projects/acwii/` holds everything specific to City Folk: linking the RELs at fixed addresses,
   the function symbols, the address maps that point the runtime at City Folk's SDK functions and
-  data, City Folk-only runtime code, and the web page. Its [README](projects/acwii/README.md)
-  has the details.
+  data, City Folk-only runtime code, and the web page.
 - `web/` holds the toolchain installer, the local web server and the shared browser glue.
 
 ## Credits

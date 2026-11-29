@@ -22,7 +22,7 @@ extern "C" void* mkw_co_init(void* stackTop, void (*entry)(void*), void* argumen
 #include <cstdio>
 #include <cstdlib>
 
-// JS side lives in web/js/library_mkw_host.js. mkw_host_context_switch is a
+// JS side lives in web/js/library_host.js. mkw_host_context_switch is a
 // JSPI-suspending import; mkw_host_context_entry is a JSPI (promising) export.
 extern "C" void mkw_host_context_switch(void* source, void* destination);
 extern "C" void _emscripten_stack_restore(uintptr_t stackPointer);

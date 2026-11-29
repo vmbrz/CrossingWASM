@@ -8,7 +8,6 @@
 
 namespace NetworkHle {
 
-bool RetroRewindProfileActive();
 
 static std::mutex g_mutex;
 static std::map<int32_t, DeviceKind> g_devices;
@@ -58,10 +57,6 @@ std::string ReadGuestString(uint32_t addr, uint32_t maxLen) {
 
 std::string Lower(std::string_view text) {
     return RuntimeHle::Lower(text);
-}
-
-bool RetroRewindProfileActive() {
-    return RuntimeProduct::IsRetroRewind();
 }
 
 bool StartsWith(std::string_view text, std::string_view prefix) {

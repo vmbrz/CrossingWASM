@@ -1,5 +1,5 @@
-// Host-filesystem shim for code that walks user-supplied trees (Riivolution packs, overlay
-// roots): on the web, paths under a WebDisc mount (/disc, /mods/<name>) are answered from the
+// Host-filesystem shim for code that walks user-supplied trees (the disc
+// and extra roots): on the web, paths under a WebDisc mount (/disc, /mods/<name>) are answered from the
 // streamed manifests; every other path, and every path in native builds, goes straight to the
 // std::filesystem / std::ifstream call the code made before this shim existed.
 #pragma once

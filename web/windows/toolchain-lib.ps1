@@ -1,4 +1,4 @@
-# Helper functions for web/windows/build-windows.ps1 (build.bat).
+# Helper functions for web/windows/build-windows.ps1 (the CrossingWASM toolchain installer).
 #
 # Works in Windows PowerShell 5.1 (the only PowerShell a stock Windows 10/11 PC has) and in
 # PowerShell 7 (used by the automated tests on Linux). Keep it that way:
@@ -57,13 +57,6 @@ function Format-Size {
     if ($Bytes -ge 1MB) { return ('{0:N1} MB' -f ($Bytes / 1MB)) }
     if ($Bytes -ge 1KB) { return ('{0:N0} KB' -f ($Bytes / 1KB)) }
     return ('{0:N0} bytes' -f $Bytes)
-}
-
-function Format-Duration {
-    param([TimeSpan]$Span)
-    if ($Span.TotalHours -ge 1) { return ('{0}h {1:00}m {2:00}s' -f [int][math]::Floor($Span.TotalHours), $Span.Minutes, $Span.Seconds) }
-    if ($Span.TotalMinutes -ge 1) { return ('{0}m {1:00}s' -f $Span.Minutes, $Span.Seconds) }
-    return ('{0}s' -f [int][math]::Round($Span.TotalSeconds))
 }
 
 # Read an optional property of a ConvertFrom-Json object (strict mode throws on a missing one).
@@ -150,7 +143,7 @@ function Save-DownloadOnce {
     if ($ExpectedSize -gt 0 -and $existing -gt $ExpectedSize) { Remove-Item -LiteralPath $Part -Force; $existing = 0 }
 
     $req = [System.Net.HttpWebRequest][System.Net.WebRequest]::Create($Url)
-    $req.UserAgent = 'WiiCompiled-web-build'
+    $req.UserAgent = 'CrossingWASM-build'
     $req.Timeout = 60000
     $req.ReadWriteTimeout = 60000
     $req.AllowAutoRedirect = $true
@@ -427,98 +420,6 @@ function Invoke-Logged {
 }
 
 # ---------------------------------------------------------------------------
-# Game files
-# ---------------------------------------------------------------------------
-$script:DiscExtensions = @('.iso', '.gcm', '.gcz', '.ciso', '.wbfs', '.wia', '.rvz')
-
-# Same rules as web/host.ps1 (disc image up to two folders deep, extracted tree with
-# sys/main.dol, optional RetroRewind6\Binaries\Code.pul), but returns the problem text
-# instead of exiting.
-function Find-GameFiles {
-    param([Parameter(Mandatory = $true)][string]$GameDir)
-    $result = New-Object psobject -Property @{ Ok = $false; Kind = ''; Input = ''; RetroRoot = ''; Message = ''; Images = @(); Trees = @(); Puls = @() }
-    if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) {
-        try { New-Item -ItemType Directory -Force -Path $GameDir | Out-Null } catch { }
-    }
-    if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) {
-        $result.Message = "The game folder does not exist and could not be created:`n    $GameDir"
-        return $result
-    }
-    $gameDir = (Resolve-Path -LiteralPath $GameDir).Path
-
-    $images = @(Get-ChildItem -LiteralPath $gameDir -Recurse -Depth 1 -File -ErrorAction SilentlyContinue |
-        Where-Object { $script:DiscExtensions -contains $_.Extension.ToLowerInvariant() -and -not $_.Name.StartsWith('._') } |
-        Sort-Object FullName | ForEach-Object { $_.FullName })
-    $trees = @()
-    if (Test-Path -LiteralPath (Join-Path (Join-Path $gameDir 'sys') 'main.dol') -PathType Leaf) {
-        $trees = @($gameDir)
-    } else {
-        $trees = @(Get-ChildItem -LiteralPath $gameDir -Recurse -Depth 2 -File -Filter 'main.dol' -ErrorAction SilentlyContinue |
-            Where-Object { $_.Directory.Name -eq 'sys' } | Sort-Object FullName | ForEach-Object { $_.Directory.Parent.FullName })
-    }
-    $puls = @(Get-ChildItem -LiteralPath $gameDir -Recurse -Depth 3 -File -Filter 'Code.pul' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Directory.Name -eq 'Binaries' } | Sort-Object FullName | ForEach-Object { $_.FullName })
-    $result.Images = $images
-    $result.Trees = $trees
-    $result.Puls = $puls
-
-    $accepted = '.iso  .rvz  .wbfs  .gcz  .ciso  .wia  .gcm'
-    if ($images.Count -gt 0 -and $trees.Count -gt 0) {
-        $result.Message = "Found both a disc image and an extracted game folder in:`n    $gameDir`n    $($images[0])`n    $($trees[0])`nWhat to do: keep only ONE of them. Move the other one out of that folder, then run build.bat again."
-        return $result
-    }
-    if ($images.Count -gt 1) {
-        $result.Message = "Found $($images.Count) disc images, but exactly one is wanted:`n" + (($images | ForEach-Object { "    $_" }) -join "`n") + "`nWhat to do: move all but one out of the folder, then run build.bat again."
-        return $result
-    }
-    if ($trees.Count -gt 1) {
-        $result.Message = "Found $($trees.Count) extracted game folders (each with sys\main.dol):`n" + (($trees | ForEach-Object { "    $_" }) -join "`n") + "`nWhat to do: keep only one, then run build.bat again."
-        return $result
-    }
-    if ($puls.Count -gt 1) {
-        $result.Message = "Found $($puls.Count) Retro Rewind folders (several Binaries\Code.pul):`n" + (($puls | ForEach-Object { "    $_" }) -join "`n") + "`nWhat to do: keep only one RetroRewind6 folder, then run build.bat again."
-        return $result
-    }
-    if ($images.Count -eq 0 -and $trees.Count -eq 0) {
-        $result.Message = "No game file found in:`n    $gameDir`n`nWhat to do:`n  1. Copy YOUR OWN Mario Kart Wii disc image (PAL version, game ID RMCP01) into that folder.`n     Accepted file types: $accepted`n     (or an already extracted DATA folder that contains sys\main.dol and a files folder).`n  2. Optional, for Retro Rewind: also copy the RetroRewind6 folder there`n     (the one that contains Binaries\Code.pul).`n  3. Double-click build.bat again."
-        return $result
-    }
-    if ($images.Count -eq 1) { $result.Kind = 'image'; $result.Input = $images[0] } else { $result.Kind = 'tree'; $result.Input = $trees[0] }
-    if ($puls.Count -eq 1) { $result.RetroRoot = (Get-Item -LiteralPath $puls[0]).Directory.Parent.FullName }
-    $result.Ok = $true
-    return $result
-}
-
-# ---------------------------------------------------------------------------
-# Fingerprint of this source tree (a downloaded ZIP has no git history to ask)
-# ---------------------------------------------------------------------------
-# Hash of the file contents under the folders the build reads, minus generated output. Passed to
-# web/host.ps1 as MKW_REPO_COMMIT so its "already built?" check notices when the sources change.
-function Get-SourceFingerprint {
-    param([Parameter(Mandatory = $true)][string]$Root)
-    $rootFull = (Resolve-Path -LiteralPath $Root).Path.TrimEnd('\', '/')
-    $skip = '^(translator/.*/(bin|obj|TestResults)/|web/(build|dist|game|windows/tests)/)|/__pycache__/|\.pyc$'
-    $lines = New-Object 'System.Collections.Generic.List[string]'
-    foreach ($top in @('translator', 'runtime', 'aurora-main', 'projects', 'web')) {
-        $dir = Join-Path $rootFull $top
-        if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
-        $di = New-Object System.IO.DirectoryInfo($dir)
-        foreach ($fi in $di.EnumerateFiles('*', [System.IO.SearchOption]::AllDirectories)) {
-            $rel = $fi.FullName.Substring($rootFull.Length + 1).Replace('\', '/')
-            if ($rel -match $skip) { continue }
-            $lines.Add($rel + '|' + (Get-HashHex $fi.FullName 'SHA256'))
-        }
-    }
-    $arr = $lines.ToArray()
-    [Array]::Sort($arr, [StringComparer]::Ordinal)
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try {
-        $bytes = [System.Text.Encoding]::UTF8.GetBytes(($arr -join "`n"))
-        return 'src-' + ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLowerInvariant()
-    } finally { $sha.Dispose() }
-}
-
-# ---------------------------------------------------------------------------
 # Environment and diagnosis helpers
 # ---------------------------------------------------------------------------
 function Get-FreeSpaceGB {
@@ -536,56 +437,29 @@ function Get-TotalMemoryGB {
     } catch { return -1 }
 }
 
-function Test-PortFree {
-    param([int]$Port, [string]$Address = '127.0.0.1')
-    $listener = $null
-    try {
-        $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Parse($Address), $Port)
-        $listener.Start()
-        return $true
-    } catch { return $false } finally {
-        if ($null -ne $listener) { try { $listener.Stop() } catch { } }
-    }
-}
-
-function Wait-TcpPort {
-    param([int]$Port, [int]$TimeoutSeconds = 15)
-    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-    while ((Get-Date) -lt $deadline) {
-        $client = New-Object System.Net.Sockets.TcpClient
-        try {
-            $client.Connect('127.0.0.1', $Port)
-            return $true
-        } catch {
-            Start-Sleep -Milliseconds 200
-        } finally { $client.Close() }
-    }
-    return $false
-}
-
 # Map the end of a failed run's output to a plain-language suggestion.
 function Get-LikelyFix {
     param([string]$Text)
     if ($Text -match 'sha256 mismatch') {
-        return "The disc image is not an unmodified PAL (RMCP01) copy of Mario Kart Wii. Use a clean, unmodified PAL disc image."
+        return "A download did not match its pinned hash. Delete tools\downloads and run build-crossingwasm.bat again."
     }
     if ($Text -match 'certificate|SSL|TLS|CERT_|signer') {
-        return "A secure download was blocked. Antivirus 'web shield' or a company proxy can do this. Pause HTTPS scanning (or allow github.com and storage.googleapis.com) and run build.bat again; finished downloads are kept."
+        return "A secure download was blocked. Antivirus 'web shield' or a company proxy can do this. Pause HTTPS scanning (or allow github.com and storage.googleapis.com) and run build-crossingwasm.bat again; finished downloads are kept."
     }
     if ($Text -match 'No space left|not enough space|There is not enough space|disk full') {
-        return "The disk is full. The first build needs about 20 GB free. Free some space and run build.bat again."
+        return "The disk is full. The first build needs about 20 GB free. Free some space and run build-crossingwasm.bat again."
     }
     if ($Text -match 'out of memory|bad_alloc|Cannot allocate memory|killed|OutOfMemory') {
-        return "The computer ran out of memory. Close other programs (browser tabs, games) and run: build.bat --jobs 2"
+        return "The computer ran out of memory. Close other programs (browser tabs, games) and run: build-crossingwasm.bat"
     }
     if ($Text -match 'too long|MAX_PATH|Filename too long|path.*(260|exceed)') {
-        return "A file path got too long for Windows. Move the whole WiiCompiled folder to a short path such as C:\WiiCompiled and run build.bat again."
+        return "A file path got too long for Windows. Move the whole CrossingWASM folder to a short path such as C:\CrossingWASM and run build-crossingwasm.bat again."
     }
     if ($Text -match 'Could not resolve|name resolution|Unable to connect|timed out|No such host|download.*(fail|interrupt)|Couldn.t connect|Failed to download|WebException') {
-        return "A download failed. Check your internet connection (and proxy/firewall) and run build.bat again; it continues where it stopped."
+        return "A download failed. Check your internet connection (and proxy/firewall) and run build-crossingwasm.bat again; it continues where it stopped."
     }
     if ($Text -match 'Access to the path|being used by another process|denied') {
-        return "Windows blocked a file. Antivirus can lock freshly built files; wait a minute (or exclude this folder from scanning) and run build.bat again."
+        return "Windows blocked a file. Antivirus can lock freshly built files; wait a minute (or exclude this folder from scanning) and run build-crossingwasm.bat again."
     }
-    return "Run build.bat again; it continues where it stopped. If it fails the same way, send the log file."
+    return "Run build-crossingwasm.bat again; it continues where it stopped. If it fails the same way, send the log file."
 }

@@ -3,7 +3,7 @@
 // Waiting in the browser build. The game never returns from main(), so a plain
 // sleep (libc nanosleep busy-waits on the main thread) would freeze the page:
 // no rendering, no input, no fetch completions. Instead the waiting wasm stack
-// suspends through JSPI (web/js/library_mkw_host.js) and the browser runs.
+// suspends through JSPI (web/js/library_host.js) and the browser runs.
 // Callers must be on a JSPI-suspendable stack: main() or a guest host context,
 // never a JS callback.
 

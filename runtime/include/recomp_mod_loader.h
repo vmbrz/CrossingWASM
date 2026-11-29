@@ -73,19 +73,6 @@ void RunPostRelInitializers();
 void RegisterDvdOverlayRoot(std::string root);
 const std::vector<std::filesystem::path>& DvdOverlayRoots();
 
-// Riivolution settings pinned by the distribution's recomp.yml. The XML path is
-// relative to the pack/overlay root; option selections use Riivolution's 1-based
-// choice index (0 disables the option).
-struct RiivolutionOptionSelection {
-    std::string section;
-    std::string option;
-    uint32_t choice = 0;
-};
-
-void RegisterRiivolutionXml(const char* packRelativePath);
-void RegisterRiivolutionOption(const char* sectionName, const char* optionName, unsigned int choice);
-const std::string& RiivolutionXml();
-const std::vector<RiivolutionOptionSelection>& RiivolutionOptionSelections();
 
 void RegisterMemoryReservation(uint32_t start, uint32_t end, std::string name);
 const std::vector<MemoryReservation>& MemoryReservations();

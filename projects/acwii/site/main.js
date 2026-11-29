@@ -642,13 +642,74 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
+  // Minimal zip (stored entries, no compression) for the save export, and a reader for the
+  // import that also takes deflated entries (a zip re-made by another tool).
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function makeZip(entries) {
+    const enc = new TextEncoder();
+    const parts = [], central = [];
+    let offset = 0;
+    for (const { name, data } of entries) {
+      const nameBytes = enc.encode(name), crc = crc32(data);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034B50, true); local.setUint16(4, 20, true);
+      local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, data.length, true);
+      local.setUint16(26, nameBytes.length, true);
+      const dir = new DataView(new ArrayBuffer(46));
+      dir.setUint32(0, 0x02014B50, true); dir.setUint16(4, 20, true); dir.setUint16(6, 20, true);
+      dir.setUint32(16, crc, true); dir.setUint32(20, data.length, true); dir.setUint32(24, data.length, true);
+      dir.setUint16(28, nameBytes.length, true); dir.setUint32(42, offset, true);
+      parts.push(local, nameBytes, data);
+      central.push(dir, nameBytes);
+      offset += 30 + nameBytes.length + data.length;
+    }
+    const size = central.reduce((n, p) => n + p.byteLength, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054B50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+    end.setUint32(12, size, true); end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, end], { type: 'application/zip' });
+  }
+  async function readZip(buffer) {
+    const v = new DataView(buffer), bytes = new Uint8Array(buffer), dec = new TextDecoder();
+    let e = buffer.byteLength - 22;
+    while (e >= 0 && v.getUint32(e, true) !== 0x06054B50) e--;
+    if (e < 0) throw new Error('not a zip file');
+    const out = [];
+    for (let i = 0, p = v.getUint32(e + 16, true); i < v.getUint16(e + 10, true); i++) {
+      const method = v.getUint16(p + 10, true), packed = v.getUint32(p + 20, true);
+      const nameLen = v.getUint16(p + 28, true), extra = v.getUint16(p + 30, true), note = v.getUint16(p + 32, true);
+      const local = v.getUint32(p + 42, true);
+      const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen)).split('/').pop().toLowerCase();
+      const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+      let data = bytes.slice(start, start + packed);
+      if (method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      else if (method !== 0) throw new Error('unsupported compression in ' + name);
+      out.push({ name, data });
+      p += 46 + nameLen + extra + note;
+    }
+    return out;
+  }
+
   el.exportSave.addEventListener('click', function () {
     const FS = fsApi();
     if (!FS || !wasRunning) { el.saveResult.textContent = 'Start the game first.'; return; }
     const present = SAVE_FILES.filter((name) => FS.analyzePath(SAVE_DATA + '/' + name).exists);
     if (!present.includes('rvforest.dat')) { el.saveResult.textContent = 'No save yet: save in the game first.'; return; }
-    present.forEach((name, i) => setTimeout(() => download(name, FS.readFile(SAVE_DATA + '/' + name)), i * 400));
-    el.saveResult.textContent = 'Exported ' + present.join(' and ') + '.';
+    download('CrossingWASM-save.zip', makeZip(present.map((name) => ({ name, data: FS.readFile(SAVE_DATA + '/' + name) }))));
+    el.saveResult.textContent = 'Exported ' + present.join(' and ') + ' in CrossingWASM-save.zip.';
   });
 
   el.importSave.addEventListener('click', function () {
@@ -661,9 +722,14 @@
     if (!files.length) return;
     const FS = fsApi();
     try {
-      const picked = files.filter((f) => SAVE_FILES.includes(f.name.toLowerCase()));
-      if (!picked.some((f) => f.name.toLowerCase() === 'rvforest.dat')) {
-        throw new Error('choose rvforest.dat (and banner.bin if you have it) from a City Folk save');
+      const all = [];
+      for (const f of files) {
+        if (/\.zip$/i.test(f.name)) all.push(...await readZip(await f.arrayBuffer()));
+        else all.push({ name: f.name.toLowerCase(), data: new Uint8Array(await f.arrayBuffer()) });
+      }
+      const picked = all.filter((f) => SAVE_FILES.includes(f.name));
+      if (!picked.some((f) => f.name === 'rvforest.dat')) {
+        throw new Error('choose a CrossingWASM save zip, or rvforest.dat (and banner.bin) from a City Folk save');
       }
       if (!confirm('Replace the save in this browser with ' + picked.map((f) => f.name).join(' and ') + '? The game restarts afterwards.')) return;
       const parts = SAVE_DATA.split('/');
@@ -671,7 +737,7 @@
         const dir = parts.slice(0, i).join('/');
         if (!FS.analyzePath(dir).exists) FS.mkdir(dir);
       }
-      for (const f of picked) FS.writeFile(SAVE_DATA + '/' + f.name.toLowerCase(), new Uint8Array(await f.arrayBuffer()));
+      for (const f of picked) FS.writeFile(SAVE_DATA + '/' + f.name, f.data);
       el.saveResult.textContent = 'Imported; restarting…';
       FS.syncfs(false, () => location.reload());
     } catch (e) {

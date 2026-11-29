@@ -38,16 +38,6 @@ std::vector<std::filesystem::path>& OverlayRoots() {
     return roots;
 }
 
-std::string& RiivolutionXmlPath() {
-    static std::string path;
-    return path;
-}
-
-std::vector<RecompMod::RiivolutionOptionSelection>& RiivolutionSelections() {
-    static std::vector<RecompMod::RiivolutionOptionSelection> selections;
-    return selections;
-}
-
 std::vector<RecompMod::MemoryReservation>& Reservations() {
     static std::vector<RecompMod::MemoryReservation> reservations;
     return reservations;
@@ -291,40 +281,6 @@ void RegisterDvdOverlayRoot(std::string root) {
 
 const std::vector<std::filesystem::path>& DvdOverlayRoots() {
     return OverlayRoots();
-}
-
-void RegisterRiivolutionXml(const char* packRelativePath) {
-    if (!packRelativePath || packRelativePath[0] == '\0') {
-        return;
-    }
-
-    std::lock_guard<std::mutex> lock(ModMutex());
-    RiivolutionXmlPath() = packRelativePath;
-}
-
-void RegisterRiivolutionOption(const char* sectionName, const char* optionName, unsigned int choice) {
-    if (!optionName || optionName[0] == '\0') {
-        return;
-    }
-
-    std::lock_guard<std::mutex> lock(ModMutex());
-    auto& selections = RiivolutionSelections();
-    const auto existing = std::find_if(selections.begin(), selections.end(), [&](const RiivolutionOptionSelection& selection) {
-        return selection.section == (sectionName ? sectionName : "") && selection.option == optionName;
-    });
-    if (existing != selections.end()) {
-        existing->choice = choice;
-        return;
-    }
-    selections.push_back({sectionName ? sectionName : "", optionName, choice});
-}
-
-const std::string& RiivolutionXml() {
-    return RiivolutionXmlPath();
-}
-
-const std::vector<RiivolutionOptionSelection>& RiivolutionOptionSelections() {
-    return RiivolutionSelections();
 }
 
 void RegisterMemoryReservation(uint32_t start, uint32_t end, std::string name) {

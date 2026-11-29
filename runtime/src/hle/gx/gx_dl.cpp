@@ -70,25 +70,6 @@ static inline uint8_t ScaleLytAlpha(uint8_t alpha, uint32_t modulate) {
     return static_cast<uint8_t>(quotient);
 }
 
-static inline uint32_t ReadLytColor(uint32_t colorAddr, int index) {
-    return Memory::Read32(colorAddr + static_cast<uint32_t>(index * 4));
-}
-
-static inline uint32_t ReadModulatedLytColor(uint32_t colorAddr, int index, uint32_t alpha) {
-    const uint32_t addr = colorAddr + static_cast<uint32_t>(index * 4);
-    const uint8_t r = Memory::Read8(addr);
-    const uint8_t g = Memory::Read8(addr + 1);
-    const uint8_t b = Memory::Read8(addr + 2);
-    uint8_t a = Memory::Read8(addr + 3);
-    if ((alpha & 0xFFu) != 0xFFu) {
-        a = ScaleLytAlpha(a, alpha);
-    }
-    return (static_cast<uint32_t>(r) << 24) |
-           (static_cast<uint32_t>(g) << 16) |
-           (static_cast<uint32_t>(b) << 8) |
-           static_cast<uint32_t>(a);
-}
-
 static inline void AppendLytTexCoords(uint8_t* packet, uint32_t& pos, uint32_t texCoordAddr,
                                       int texCoordCount, uint32_t cornerOffset) {
     if (texCoordCount <= 0) {
@@ -202,34 +183,6 @@ static bool SubmitLytDrawDirect(float x0, float y0, float x1, float y1, int texC
 
     SyncAppliedVtxStateFromHleReal();
     return true;
-}
-
-static inline void EmitLytDrawQuad(uint32_t posAddr, uint32_t sizeAddr, int texCoordCount,
-                                   uint32_t texCoordAddr, const uint32_t* colors) {
-    const float x0 = Memory::ReadFloat32(posAddr);
-    const float y0 = Memory::ReadFloat32(posAddr + 4);
-    // The casts pin the arithmetic to PPC single precision regardless of the
-    // host's FLT_EVAL_METHOD.
-    const float x1 = static_cast<float>(x0 + Memory::ReadFloat32(sizeAddr));
-    const float y1 = static_cast<float>(y0 - Memory::ReadFloat32(sizeAddr + 4));
-
-    if (SubmitLytDrawDirect(x0, y0, x1, y1, texCoordCount, texCoordAddr, colors)) {
-        return;
-    }
-
-    // GX has exactly 8 texture coordinates, so nw4r::lyt cannot ask for more.
-    // The fixed packet buffer below is sized for that maximum; bail rather than
-    // overrun it if the guest ever hands us something else.
-    if (texCoordCount > 8) {
-        return;
-    }
-
-    std::array<uint8_t, 3u + 4u * (8u + 4u + 8u * 8u)> packet{};
-    uint32_t pos = 0;
-    packet[pos++] = GX_DRAW_QUADS_CMD | GX_VTXFMT0;
-    BigEndian::Append16(packet.data(), pos, 4);
-    AppendLytQuadVertices(packet.data(), pos, x0, y0, x1, y1, texCoordAddr, texCoordCount, colors);
-    SubmitLytDrawPacket(packet.data(), pos);
 }
 
 static uint32_t SubmitDLVertex(const uint8_t* ptr, GXVtxFmt vtxfmt, const GXAttrType* sourceVtxDesc) {
@@ -1484,38 +1437,3 @@ extern "C" void GX__CallDisplayList_80172f64(uint32_t listAddr, uint32_t nbytes)
 }
 
 PPC_NATIVE_OVERRIDE_VOID(80172F64, GX__CallDisplayList_80172f64, (uint32_t listAddr, uint32_t nbytes), (listAddr, nbytes));
-
-extern "C" void nw4r__lyt__detail__DrawQuad_800847c0(CpuContext* ctx) {
-    uint32_t colors[4];
-    const uint32_t colorAddr = ctx->gpr[7];
-    const uint32_t* colorPtr = nullptr;
-    if (colorAddr != 0) {
-        colors[0] = ReadLytColor(colorAddr, 0);
-        colors[1] = ReadLytColor(colorAddr, 1);
-        colors[2] = ReadLytColor(colorAddr, 2);
-        colors[3] = ReadLytColor(colorAddr, 3);
-        colorPtr = colors;
-    }
-
-    EmitLytDrawQuad(ctx->gpr[3], ctx->gpr[4], static_cast<int32_t>(ctx->gpr[5]), ctx->gpr[6], colorPtr);
-}
-
-REGISTER_NATIVE_FUNCTION(0x800847C0, nw4r__lyt__detail__DrawQuad_800847c0);
-
-extern "C" void nw4r__lyt__detail__DrawQuad_80084d20(CpuContext* ctx) {
-    uint32_t colors[4];
-    const uint32_t colorAddr = ctx->gpr[7];
-    const uint32_t* colorPtr = nullptr;
-    if (colorAddr != 0) {
-        const uint32_t alpha = ctx->gpr[8];
-        colors[0] = ReadModulatedLytColor(colorAddr, 0, alpha);
-        colors[1] = ReadModulatedLytColor(colorAddr, 1, alpha);
-        colors[2] = ReadModulatedLytColor(colorAddr, 2, alpha);
-        colors[3] = ReadModulatedLytColor(colorAddr, 3, alpha);
-        colorPtr = colors;
-    }
-
-    EmitLytDrawQuad(ctx->gpr[3], ctx->gpr[4], static_cast<int32_t>(ctx->gpr[5]), ctx->gpr[6], colorPtr);
-}
-
-REGISTER_NATIVE_FUNCTION(0x80084D20, nw4r__lyt__detail__DrawQuad_80084d20);

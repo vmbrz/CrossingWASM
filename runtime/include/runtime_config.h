@@ -80,17 +80,8 @@ struct RuntimeUserConfig {
     // corrected accelerometer, buttons) to wii_accel_trace.csv next to Config.toml.
     std::optional<bool> wiiAccelTrace;
     std::optional<bool> networkEnabled;
-    std::optional<bool> discordPresenceEnabled;
-    // The application ID of the WiiCompiled Discord application. This is only
-    // used by the base product; Retro Rewind supplies its own ID through the
-    // standard Dolphin /dev/dolphin interface.
-    std::optional<std::string> discordClientId;
     std::optional<std::string> nandRoot;
     std::optional<std::string> dvdRoot;
-    // The one canonical Retro Rewind installation, owned and updated by the frontend. Setup records
-    // it here instead of copying the pack, so an asset-only update is visible on the next launch.
-    std::optional<std::string> retroRewindRoot;
-    std::vector<std::string> overlayRoots;
     // Controller mappings use Wii/GameCube button names as keys and up to two
     // comma-separated SDL-style physical button names ("south", or
     // "dpad_up,left_shoulder") as values; pressing either bound button counts.
@@ -303,7 +294,7 @@ inline void EnsureConfigFile() {
         return;
     }
     output << "# WiiCompiled user configuration\n"
-              "# Set paths.dvd_root to an extracted Mario Kart Wii DATA directory.\n\n"
+              "# Set paths.dvd_root to an extracted City Folk (RUUP01) DATA directory.\n\n"
               "[video]\n"
               "widescreen = true\n"
               "force_16_9 = false\n"
@@ -336,17 +327,9 @@ inline void EnsureConfigFile() {
               "mix_worker = true\n\n"
               "[network]\n"
               "enabled = true\n\n"
-              "[discord]\n"
-              "# Rich Presence talks only to a locally-running Discord client.\n"
-              "# Retro Rewind supplies its official app ID automatically. Set this\n"
-              "# to WiiCompiled's Discord application ID for basic base-game presence.\n"
-              "enabled = true\n"
-              "# client_id = \"123456789012345678\"\n\n"
               "[paths]\n"
-              "# dvd_root = \"D:\\\\MarioKartWii\\\\DATA\"\n"
-              "# nand_root = \"D:\\\\WiiNand\"\n"
-              "# retro_rewind_root = \"D:\\\\RetroRewind\\\\RetroRewind6\"\n"
-              "# overlay_roots = [\"D:\\\\RetroRewind\"]\n";
+              "# dvd_root = \"D:\\\\CityFolk\\\\DATA\"\n"
+              "# nand_root = \"D:\\\\WiiNand\"\n";
 }
 
 template <typename T>
@@ -391,21 +374,6 @@ inline std::optional<float> FindConfigFloat(
         return std::nullopt;
     }
     return static_cast<float>(*value);
-}
-
-inline void AppendOverlayRoots(RuntimeUserConfig& config, const std::string& roots) {
-    size_t begin = 0;
-    while (begin < roots.size()) {
-        const size_t end = roots.find(';', begin);
-        std::string root = Trim(std::string_view(roots).substr(begin, end - begin));
-        if (!root.empty()) {
-            config.overlayRoots.push_back(std::move(root));
-        }
-        if (end == std::string::npos) {
-            break;
-        }
-        begin = end + 1;
-    }
 }
 
 // Reads every supported setting out of a parsed Config.toml document.
@@ -498,22 +466,9 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
     config.wiiAccelOffsetZ = FindConfigValue<double>(document, "controller", "wii_accel_offset_z");
     config.wiiAccelTrace = FindConfigValue<bool>(document, "controller", "wii_accel_trace");
     config.networkEnabled = FindConfigValue<bool>(document, "network", "enabled");
-    config.discordPresenceEnabled = FindConfigValue<bool>(document, "discord", "enabled");
-    config.discordClientId = FindConfigValue<std::string>(document, "discord", "client_id");
 
     config.nandRoot = FindConfigValue<std::string>(document, "paths", "nand_root");
     config.dvdRoot = FindConfigValue<std::string>(document, "paths", "dvd_root");
-    config.retroRewindRoot = FindConfigValue<std::string>(document, "paths", "retro_rewind_root");
-    if (auto roots = FindConfigValue<std::vector<std::string>>(document, "paths", "overlay_roots")) {
-        for (auto& root : *roots) {
-            root = Trim(root);
-            if (!root.empty()) {
-                config.overlayRoots.push_back(std::move(root));
-            }
-        }
-    } else if (auto roots = FindConfigValue<std::string>(document, "paths", "overlay_roots")) {
-        AppendOverlayRoots(config, *roots);
-    }
 
     return config;
 }
@@ -1005,33 +960,6 @@ inline std::filesystem::path ResolvedDvdRoot() {
     return configured.empty() ? std::filesystem::path{} : ResolveRelativeToConfig(configured);
 }
 
-/// The canonical Retro Rewind installation the frontend owns, or "" when none is recorded.
-inline std::string RetroRewindRoot(std::string fallback = "") {
-#if defined(__EMSCRIPTEN__)
-    // Web: the pack is streamed from the site as the WebDisc mod mount (/mods/<name>, from
-    // Module.mkwProduct.modRoot); Config.toml (in IndexedDB) normally names none. Callers apply
-    // it only for the Retro Rewind product.
-    if (fallback.empty()) {
-        if (const auto modRoot = WebDisc::ModRootPath()) {
-            fallback = modRoot->generic_string();
-        }
-    }
-#endif
-    return Get().retroRewindRoot.value_or(std::move(fallback));
-}
-
-inline bool DiscordPresenceEnabled(bool fallback = true) {
-    return Get().discordPresenceEnabled.value_or(fallback);
-}
-
-inline std::string DiscordClientId(std::string fallback = "1543984562369990706") {
-    return Get().discordClientId.value_or(std::move(fallback));
-}
-
-inline const std::vector<std::string>& OverlayRoots() {
-    return Get().overlayRoots;
-}
-
 inline void LogLoadedConfig() {
     static const bool logged = [] {
         const auto& config = Get();
@@ -1084,14 +1012,8 @@ inline void LogLoadedConfig() {
             if (config.networkEnabled) {
                 std::cout << " network_enabled=" << (*config.networkEnabled ? "true" : "false");
             }
-            if (config.discordPresenceEnabled) {
-                std::cout << " discord_enabled=" << (*config.discordPresenceEnabled ? "true" : "false");
-            }
             if (config.nandRoot) {
                 std::cout << " nand_root=" << *config.nandRoot;
-            }
-            if (config.retroRewindRoot) {
-                std::cout << " retro_rewind_root=" << *config.retroRewindRoot;
             }
         }
         std::cout << std::endl;

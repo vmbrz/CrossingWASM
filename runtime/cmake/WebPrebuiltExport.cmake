@@ -33,7 +33,7 @@ add_executable(mkw_wp_probe EXCLUDE_FROM_ALL "${_mkw_wp_probe_dir}/probe.cpp")
 set_target_properties(mkw_wp_probe PROPERTIES UNITY_BUILD OFF)
 target_compile_features(mkw_wp_probe PRIVATE cxx_std_20)
 # Exactly the aurora/third-party part of what mkw_runtime_common and the products
-# link (PublicProducts.cmake). pugixml and toml11 stay local: one TU / header-only.
+# link (PublicProducts.cmake). toml11 stays local: header-only.
 target_link_libraries(mkw_wp_probe PRIVATE
     aurora::gx aurora::pad aurora::si aurora::vi aurora::mtx
     mkw::cryptopp)
