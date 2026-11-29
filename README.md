@@ -81,7 +81,13 @@ these:
 FPS counter, keyboard and gamepad options, vibration, volume and mute (with a shortcut key).
 Settings are kept in the browser.
 
-Saving is currently **not** supported, however this will change in a later build
+Save in the game as usual. The save is the game's real Wii save files (`rvforest.dat`,
+`banner.bin` and the WiiConnect24 files) in `/title/00010000/52555550/data`, the same files a Wii
+or Dolphin keeps. They are stored in the browser for the site's address, so `localhost:3000` and
+another port or host each have their own save. **Settings › Export save** downloads
+`rvforest.dat` and `banner.bin` in one zip, and **Import save** takes that zip (or the two files),
+so a save can move between browsers, addresses, Dolphin and a Wii
+(`Wii/title/00010000/52555550/data`). The in-game clock follows your computer's clock.
 
 ## How it works
 
