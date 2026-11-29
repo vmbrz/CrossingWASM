@@ -4,14 +4,15 @@ Animal Crossing: Let's Go to the City (City Folk) running in your web browser. C
 statically recompiles the game's PowerPC code (the main program and all 187 REL modules) to C++,
 compiles it to WebAssembly and draws it with WebGPU. You build it from your own copy of the game,
 then play it in a desktop browser at 16:9 and 60 FPS.
+Disclaimer, this project uses the assistance of AI tools, if that is not your thing, fair enough, you do not have to use this project
 
 > [!IMPORTANT]
 > **CrossingWASM does not include or use any Nintendo assets.** This repository has no game code,
 > graphics, models, sounds, music, text or other data from the game, and no disc images. Everything
 > the game needs is read from your own copy at build time, and the built site stays on your
 > computer. You need your own **European disc, `RUUP01`** (revision 1). The build checks the disc
-> and stops on any other version. Disc images and extracted game files are blocked by
-> `.gitignore`, so they cannot be committed by accident.
+> and stops on any other version.
+> Currently, disks that are not PAL/RUUP01 such as **RUUE01**, **RUUJ01** and **RUUK01** are not supported but are planned to be coming soon
 
 > [!WARNING]
 > Work in progress. Expect rendering glitches and untested areas later in the game.
@@ -20,8 +21,7 @@ then play it in a desktop browser at 16:9 and 60 FPS.
 
 - Windows 10 or 11, 64-bit
 - About 20 GB of free disk space and 8 GB of RAM or more
-- A desktop browser with WebGPU and WebAssembly JSPI: current Chrome or Edge. Firefox works when
-  both are turned on, with short hitches while new shaders compile.
+- A desktop browser with WebGPU and WebAssembly JSPI: current Chrome or Edge. Firefox is unsupported as of now
 
 Nothing else needs installing. The build downloads its own pinned toolchain into `tools\`: portable
 Python, .NET 8, Emscripten, CMake, Ninja and the disc extractor. Nothing is installed system-wide.
@@ -81,12 +81,7 @@ these:
 FPS counter, keyboard and gamepad options, vibration, volume and mute (with a shortcut key).
 Settings are kept in the browser.
 
-Save in the game as usual. The save is the game's real Wii save, `rvforest.dat` and `banner.bin`
-in `/title/00010000/52555550/data`, the same files a Wii or Dolphin keeps. It is stored in the
-browser's storage for the site's address, so `localhost:3000` and another port or host each have
-their own save. **Settings › Export save** downloads the files and **Import save** loads them, so
-a save can move between browsers, addresses and Dolphin (`Wii/title/00010000/52555550/data`). The
-in-game clock follows your computer's clock.
+Saving is currently **not** supported, however this will change in a later build
 
 ## How it works
 
@@ -107,8 +102,7 @@ CrossingWASM is built on these projects:
 - [WebCompiled](https://github.com/dynamiteswag81/webcompiled): the static recompiler, runtime and
   browser port that CrossingWASM is based on.
 - [city-folk-recompiled](https://github.com/rob646464/city-folk-recompiled) by rob646464: the City
-  Folk PC recompilation. CrossingWASM uses its function symbols (`projects/acwii/symbols`), and its
-  notes on the save, WiiConnect24 and audio.
+  Folk PC recompilation. CrossingWASM uses its function symbols (`projects/acwii/symbols`), and audio.
 - [aurora](https://github.com/encounter/aurora): the GX-to-WebGPU renderer.
 - [nod](https://github.com/encounter/nod): disc image extraction.
 - [Emscripten](https://emscripten.org) and Dawn's WebGPU bindings for the browser build.
