@@ -21,7 +21,6 @@ hle/os/os_interrupt.cpp	Memory::Write32(ctx->gpr[13] + -25620, newBufLo);	Memory
 hle/os/os_init.cpp	r13 - 0x62ccu, 1	r13 - 0x20ccu, 1	__OSInitSTM 80386178: stw r31,-0x20cc(r13) after both opens
 hle/os/os_init.cpp	r13 - 0x62c8u, 0x00535401	r13 - 0x20c8u, 0x00535401	__OSInitSTM 80386178: /dev/stm/immediate handle to -0x20c8(r13)
 hle/os/os_init.cpp	r13 - 0x62c4u, 0x00535402	r13 - 0x20c4u, 0x00535402	__OSInitSTM 80386178: /dev/stm/eventhook handle to -0x20c4(r13)
-hle/os/os_init.cpp	    func_8055531C(ctx);	    // acwii: City Folk has no StaticR.rel prolog to call.	MKW-only module
 hle/gx/gx_vertex.cpp	PPC_NATIVE_OVERRIDE_VOID(80048c30, GX__End_80048c30, (), ());	PPC_NATIVE_OVERRIDE_VOID(80048c30, GX__End_80048c30, (), ()); extern "C" void GX__End_80295cb8() { GX__End_80044b30(); } PPC_NATIVE_OVERRIDE_VOID(80295cb8, GX__End_80295cb8, (), ());	City Folk has a third out-of-line GXEnd copy (80295cb8)
 hle/vi.cpp	uint32_t sSystemPtr = Memory::Read32(kEggSSystemAddr);	uint32_t sSystemPtr = 1u; // acwii: City Folk has no EGG sSystem guard; VI calls the post-retrace callback unconditionally	MKW-only guard (EGG::BaseSystem::sSystem); real VI calls the callback every retrace
 memory.cpp	        .sizeBytes = 0x200000,	        .sizeBytes = 0x500000, // acwii: City Folk REL homes (projects/acwii/link_rels.py OVERLAY_SIZE)	City Folk links its 187 RELs at 0x81800000-0x81C52180
@@ -50,8 +49,6 @@ dynamic_aspect.cpp	void ApplyEggScreenRecords(uint32_t surfaceWidth, uint32_t su
 dynamic_aspect.cpp	void AssertMkwOffscreenScreenBypass() {	void AssertMkwOffscreenScreenBypass() { return; // acwii: MKW gfx node lists do not exist in City Folk	MKW-only
 dynamic_aspect.cpp	AuroraSetViewportPolicy(g_forceAspect169 ? AURORA_VIEWPORT_16_9 : AURORA_VIEWPORT_STRETCH);	AuroraSetViewportPolicy(AURORA_VIEWPORT_16_9); // acwii: City Folk renders native 16:9; letterbox it to 16:9 on any surface	City Folk widescreen output
 include/abi_bridge.h	if (target == 0x8023BD38u) {	if (false && target == 0x8023BD38u) { // acwii: City Folk EGG has no ScnRenderer	MKW EGG::ScnRenderer::CreatePath option
-include/native_cpu_calls.inc	MKW_KNOWN_NATIVE_CPU_CALL(0x800847C0u, nw4r__lyt__detail__DrawQuad_800847c0);	// acwii: NW4R LYT DrawQuad not found in City Folk; its code stays translated	would route City Folk calls at the MKW address into the DrawQuad HLE
-include/native_cpu_calls.inc	MKW_KNOWN_NATIVE_CPU_CALL(0x80084D20u, nw4r__lyt__detail__DrawQuad_80084d20);	// acwii: NW4R LYT DrawQuad (2nd) not found in City Folk	see above
 music_attenuation.cpp	void TickGuest() noexcept {	void TickGuest() noexcept { return; // acwii: MKW sound-manager layout (0x809C2898); City Folk volumes are left alone	would write volumes through an MKW pointer into City Folk heap memory every audio tick
 hle/os/os_scheduler.cpp	extern "C" void SelectThread_801a9c08(CpuContext* ctx)	extern "C" void SelectThreadOnce_acwii(CpuContext* ctx)	body is wrapped by runtime-overlay/hle/os/os_scheduler_acwii.cpp, which keeps scheduling while City Folk main() is suspended
 hle/os/os_scheduler.cpp	PPC_NATIVE_OVERRIDE_VOID(801A9C08, SelectThread_801a9c08, (CpuContext* ctx), (ctx));	// acwii: the SelectThread hook is registered in runtime-overlay/hle/os/os_scheduler_acwii.cpp	see above
