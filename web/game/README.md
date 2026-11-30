@@ -7,5 +7,3 @@ Use exactly one of these:
 
 - a disc image: `.rvz`, `.wbfs`, `.iso`, `.wia`, `.ciso` or `.gcz`
 - an extracted disc folder, the one that contains `sys/main.dol`
-
-Nothing in this folder is ever committed; only this README is tracked.
