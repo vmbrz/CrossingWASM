@@ -115,7 +115,8 @@ void DrawFpsOverlay() {
     if (!g_showFps) return;
     const ImGuiIO& io = ImGui::GetIO();
     constexpr float kMargin = 10.0f;
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - kMargin, kMargin), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+    // Top-left: the page's toolbar (Controls / Settings / Fullscreen) sits top-right.
+    ImGui::SetNextWindowPos(ImVec2(kMargin, kMargin), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.55f);
     if (ImGui::Begin("FPS", nullptr, kOverlayFlags)) {
         if (timing.sampleCount == 0) {
@@ -131,7 +132,7 @@ void DrawShaderCompilationStatus() {
     const uint32_t queued = aurora_get_queued_pipeline_count();
     if (queued == 0) return;
     constexpr float kMargin = 10.0f;
-    ImGui::SetNextWindowPos(ImVec2(kMargin, kMargin), ImGuiCond_Always);
+    ImGui::SetNextWindowPos(ImVec2(kMargin, g_showFps ? kMargin + 32.0f : kMargin), ImGuiCond_Always);  // below the FPS counter
     ImGui::SetNextWindowBgAlpha(0.55f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(7.0f, 4.0f));
     if (ImGui::Begin("Shaders", nullptr, kOverlayFlags)) {

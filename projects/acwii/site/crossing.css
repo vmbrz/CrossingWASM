@@ -117,11 +117,23 @@ html, body, #loader { background: #000; }
 .tp-dpad { display: grid; grid-template: repeat(3, 44px) / repeat(3, 44px); gap: 2px; }
 .tp-dpad .tp-btn { min-width: 44px; min-height: 44px; padding: 0; font-size: 14px; }
 .tp-up { grid-area: 1 / 2; } .tp-dleft { grid-area: 2 / 1; } .tp-dright { grid-area: 2 / 3; } .tp-down { grid-area: 3 / 2; }
+/* Phones in landscape: smaller pad and toolbar so neither covers the other or the picture. */
 @media (max-height: 480px) {
-  .tp-stick { width: 96px; height: 96px; }
-  .tp-dpad { grid-template: repeat(3, 38px) / repeat(3, 38px); }
-  .tp-dpad .tp-btn { min-width: 38px; min-height: 38px; }
-  .tp-a { width: 64px; height: 64px; }
+  #touch-pad { gap: 8px; padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .tp-cluster { gap: 6px; }
+  .tp-row { gap: 6px; }
+  .tp-center { gap: 4px; }
+  .tp-btn { min-width: 38px; min-height: 38px; padding: 0 6px; font-size: 13px; }
+  .tp-small { min-width: 30px; min-height: 28px; font-size: 10px; }
+  .tp-stick { width: 80px; height: 80px; }
+  .tp-knob { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+  .tp-dpad { grid-template: repeat(3, 32px) / repeat(3, 32px); }
+  .tp-dpad .tp-btn { min-width: 32px; min-height: 32px; font-size: 11px; }
+  .tp-a { width: 54px; height: 54px; font-size: 18px; }
+  .tp-b { width: 44px; height: 44px; }
+}
+@media (max-height: 480px), (pointer: coarse) {
+  #toolbar .chip { padding: 2px 8px; font-size: 11px; }
 }
 @media (max-width: 560px) {
   .settings-grid { grid-template-columns: 1fr; }

@@ -53,7 +53,7 @@ MIME_TYPES = {
     ".gz": "application/gzip",
     ".br": "application/octet-stream",
 }
-NO_CACHE_EXTENSIONS = {".html", ".htm", ".js", ".mjs", ".wasm", ".json"}
+NO_CACHE_EXTENSIONS = {".html", ".htm", ".js", ".mjs", ".css", ".wasm", ".json"}
 # Content-hashed build outputs (web/tools/precompress_dist.py): the name changes with the content.
 IMMUTABLE_RE = re.compile(r"\.[0-9a-f]{8}\.wasm(\.gz|\.br)?$")
 IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
@@ -383,6 +383,7 @@ def main(argv=None):
                     help="extra host name or IP the generated certificate must be valid for (repeatable)")
     ap.add_argument("-q", "--quiet", action="store_true", help="do not log requests")
     args = ap.parse_args(argv)
+    args.https = args.https or args.lan  # phones need a secure context for WebGPU
 
     if args.lan and args.bind not in (None, "0.0.0.0", "::"):
         print("serve.py: error: --lan conflicts with --bind %s" % args.bind, file=sys.stderr)

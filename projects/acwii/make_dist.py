@@ -9,6 +9,7 @@ Usage (from the webcompiled root): make_dist.py <extracted disc root>
        make_dist.py --site-only   (only re-copy the page files)
 """
 import glob
+import hashlib
 import os
 import shutil
 import subprocess
@@ -31,6 +32,20 @@ def copy_site():
     site = os.path.join(HERE, "site")
     for name in os.listdir(site):
         shutil.copyfile(os.path.join(site, name), os.path.join(DIST, name))
+    # Content-stamped links, so a CDN or browser cache (e.g. a Cloudflare tunnel) never mixes a
+    # new page with an old stylesheet or script.
+    index = os.path.join(DIST, "index.html")
+    with open(index, encoding="utf-8") as f:
+        html = f.read()
+    for name in ("style.css", "crossing.css", "main.js"):
+        with open(os.path.join(DIST, name), "rb") as f:
+            stamp = hashlib.sha256(f.read()).hexdigest()[:10]
+        attr = "src" if name.endswith(".js") else "href"
+        old = f'{attr}="{name}"'
+        assert html.count(old) == 1, old
+        html = html.replace(old, f'{attr}="{name}?v={stamp}"')
+    with open(index, "w", encoding="utf-8", newline=chr(10)) as f:
+        f.write(html)
 
 
 def link_tree(src, dst):
